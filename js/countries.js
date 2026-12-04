@@ -28,31 +28,59 @@
   }
 
   // ---------- SKIGEBIET ----------
+  function snowyPine(g, x, y, z, s, lit) {
+    box(g, 1.2 * s, 7 * s, 1.2 * s, lam(0x5a3a22), x, y + 3.5 * s, z);
+    for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.ConeGeometry((4 - k) * s, 4 * s, 8), lam(0x256b33)); c.position.set(x, y + (6 + k * 2.6) * s, z); g.add(c); const sn = new T.Mesh(new T.ConeGeometry((4 - k) * s * 0.92, 1.4 * s, 8), lam(0xffffff)); sn.position.set(x, y + (7.1 + k * 2.6) * s, z); g.add(sn); }
+    if (lit) for (let k = 0; k < 5; k++) { const b = new T.Mesh(new T.SphereGeometry(0.24 * s, 6, 5), new T.MeshBasicMaterial({ color: [0xff3030, 0xf2c230, 0x3a9bff, 0x48e07a][k % 4] })); b.position.set(x + (IE.rnd() - 0.5) * 5 * s, y + (6 + IE.rnd() * 6) * s, z + (IE.rnd() - 0.5) * 5 * s); g.add(b); }
+  }
+  function xmasTree(g, x, y, z, s) {
+    box(g, 1.6 * s, 6 * s, 1.6 * s, lam(0x5a3a22), x, y + 3 * s, z);
+    for (let k = 0; k < 4; k++) { const c = new T.Mesh(new T.ConeGeometry((6 - k * 1.2) * s, 5 * s, 9), lam(0x1e7d3a)); c.position.set(x, y + (6 + k * 3.2) * s, z); g.add(c); }
+    for (let k = 0; k < 20; k++) { const b = new T.Mesh(new T.SphereGeometry(0.42 * s, 7, 6), new T.MeshBasicMaterial({ color: [0xff3030, 0xf2c230, 0x3a9bff, 0xffffff][k % 4] })); b.position.set(x + (IE.rnd() - 0.5) * 9 * s, y + (6 + IE.rnd() * 13) * s, z + (IE.rnd() - 0.5) * 9 * s); g.add(b); }
+    const star = new T.Mesh(new T.ConeGeometry(1.1 * s, 2.4 * s, 5), new T.MeshBasicMaterial({ color: 0xffe066 })); star.position.set(x, y + 22 * s, z); g.add(star);
+  }
   function buildSki(scene) {
-    const cx = -500, cz = -5200, h = H0, HS = 480;
+    const cx = -500, cz = -5200, h = H0, HS = 560;
     ZONES.push({ x: cx, z: cz, hs: HS, h });
     const g = new T.Group(); g.position.set(cx, 0, cz); scene.add(g);
-    box(g, HS * 2, h + 14, HS * 2, lam(0xeef4fb), 0, h - (h + 14) / 2, 0);                 // Schnee-Plattform
-    // großer Berg hinter dem Hang
-    const topH = h + 250;
-    const mtn = new T.Mesh(new T.ConeGeometry(360, 420, 7), lam(0x9aa6b3)); mtn.position.set(0, h + 210, -360); g.add(mtn);
-    const cap = new T.Mesh(new T.ConeGeometry(360 * 0.5, 420 * 0.4, 7), lam(0xffffff)); cap.position.set(0, h + 320, -360); g.add(cap);
-    // Ski-Hang (geneigte Schneerampe)
-    const szTop = -230, szBot = 190, botH = h, len = 475, drop = topH - botH, ang = Math.atan2(drop, (szBot - szTop));
-    const ramp = box(g, 120, 5, len, lam(0xf6fbff), 0, (topH + botH) / 2 - 2.5, (szTop + szBot) / 2); ramp.rotation.x = ang;
-    // seitliche Begrenzung / Fahnen
-    for (const s of [-1, 1]) for (let i = 0; i <= 8; i++) { const zz = szTop + (szBot - szTop) * i / 8, yy = botH + (topH - botH) * (1 - i / 8); box(g, 1, 6, 1, lam(0xd11f2a), s * 62, yy + 2, zz); }
-    // Sessellift (Masten + Kabel + Gondeln)
-    for (let i = 0; i <= 6; i++) { const zz = szBot - (szBot - szTop + 60) * i / 6, yy = botH + (topH - botH + 30) * i / 6; box(g, 2, 26, 2, lam(0x555), 72, yy + 13, zz); }
-    const cable = box(g, 1.2, 1.2, (szBot - szTop + 80), lam(0x222), 72, botH + (topH - botH) / 2 + 26, (szTop + szBot) / 2); cable.rotation.x = ang;
-    for (let i = 0; i < 6; i++) { const zz = szBot - (szBot - szTop) * i / 6, yy = botH + (topH - botH) * (i / 6) + 24; box(g, 3, 3, 2, lam(0xc8372d), 72, yy, zz); box(g, 2.4, 2, 2.4, lam(0x1a2a4a), 72, yy - 2.2, zz); }
-    // Hütte + Tannen
-    box(g, 16, 10, 14, lam(0x6b4a2a), -70, h + 5, 150); const roof = new T.Mesh(new T.ConeGeometry(13, 7, 4), lam(0x8a2a2a)); roof.position.set(-70, h + 13, 150); roof.rotation.y = Math.PI / 4; g.add(roof);
-    for (let i = 0; i < 24; i++) { const a = IE.rnd() * 6.283, rr = 220 + IE.rnd() * 240, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; box(g, 1.4, 7, 1.4, lam(0x5a3a22), tx, h + 3.5, tz); const f = new T.Mesh(new T.ConeGeometry(4, 10, 7), lam(0xeaf4ff)); f.position.set(tx, h + 10, tz); g.add(f); }
+    const snow = lam(0xeef4fb), snowB = lam(0xf6fbff), wood = lam(0x6b4a2a), woodDk = lam(0x4a3420), white = lam(0xffffff);
+    box(g, HS * 2, h + 14, HS * 2, snow, 0, h - (h + 14) / 2, 0);
+    // Berg mit FLACHEM Gipfel (Frustum) + Schnee-Plateau
+    const plateauY = h + 200, pcz = -200, topR = 155, botR = 390;
+    const mtn = new T.Mesh(new T.CylinderGeometry(topR, botR, plateauY - h, 10), lam(0x9aa6b3)); mtn.position.set(0, (plateauY + h) / 2, pcz); g.add(mtn);
+    const plat = new T.Mesh(new T.CylinderGeometry(topR, topR, 4, 10), snow); plat.position.set(0, plateauY - 1, pcz); g.add(plat);
+    // Ski-/Rodelhang vom Plateau-Südrand hinunter
+    const szTopL = pcz + topR - 28, szBotL = 210, topH = plateauY, botH = h, ang = Math.atan2(topH - botH, szBotL - szTopL);
+    const ramp = box(g, 130, 5, Math.hypot(szBotL - szTopL, topH - botH) + 12, snowB, 0, (topH + botH) / 2 - 2.5, (szTopL + szBotL) / 2); ramp.rotation.x = ang;
+    for (const s of [-1, 1]) for (let i = 0; i <= 8; i++) { const zz = szTopL + (szBotL - szTopL) * i / 8, yy = topH + (botH - topH) * i / 8; box(g, 0.8, 5, 0.8, lam(i % 2 ? 0xd11f2a : 0x1e5c2e), s * 67, yy + 2, zz); }
+    // Gondelbahn (Stationen, Masten, Kabel, bewegliche Kabine)
+    const gx = 100, stBz = szBotL + 14, stTz = szTopL - 10;
+    for (const [sz, sy] of [[stBz, botH], [stTz, topH]]) { box(g, 12, 9, 10, wood, gx, sy + 4.5, sz); box(g, 13, 2, 11, white, gx, sy + 9.5, sz); }
+    for (let i = 1; i < 6; i++) { const zz = stBz + (stTz - stBz) * i / 6, yy = botH + (topH - botH) * i / 6; box(g, 2, 26, 2, lam(0x555), gx, yy + 13, zz); }
+    const cable = box(g, 0.8, 0.8, Math.hypot(stTz - stBz, topH - botH), lam(0x222), gx, (botH + topH) / 2 + 24, (stBz + stTz) / 2); cable.rotation.x = Math.atan2(topH - botH, stTz - stBz);
+    const cabin = new T.Group(); box(cabin, 3.4, 3.6, 3, lam(0xc8372d), 0, 0, 0); box(cabin, 3.6, 0.5, 3.2, white, 0, 2, 0); box(cabin, 3.2, 1.6, 0.1, lam(0x9fd8f2), 0, 0.3, 1.5); scene.add(cabin);
+    // Terrasse auf dem Plateau (Deck, Geländer, Schirme, Tische)
+    box(g, 30, 0.6, 18, wood, 0, plateauY + 0.3, pcz + 92);
+    for (const dx of [-14, 14]) for (const dz of [84, 100]) box(g, 0.4, 2.2, 0.4, woodDk, dx, plateauY + 1.4, pcz + dz);
+    for (const dx of [-8, 8]) { box(g, 2, 1.2, 2, lam(0xe8e2d4), dx, plateauY + 1, pcz + 92); const par = new T.Mesh(new T.ConeGeometry(2.4, 1.4, 10), lam(0xd11f2a)); par.position.set(dx, plateauY + 3.1, pcz + 92); g.add(par); }
+    // Schneehütten (Plateau + Basis)
+    const hut = (px, pz, y2, s) => { box(g, 10 * s, 6 * s, 9 * s, wood, px, y2 + 3 * s, pz); const r = new T.Mesh(new T.ConeGeometry(7.6 * s, 4.6 * s, 4), white); r.position.set(px, y2 + 6 * s + 2.3 * s, pz); r.rotation.y = Math.PI / 4; g.add(r); box(g, 2.2 * s, 3 * s, 0.4, woodDk, px, y2 + 1.5 * s, pz + 4.6 * s); for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.SphereGeometry(0.2 * s, 6, 5), new T.MeshBasicMaterial({ color: [0xff3030, 0xf2c230, 0x48e07a][k % 3] })); b.position.set(px - 4 * s + k * 2.6 * s, y2 + 6.2 * s, pz + 4.7 * s); g.add(b); } };
+    hut(-70, pcz + 36, plateauY, 1); hut(70, pcz - 24, plateauY, 1.1);
+    hut(-170, 170, h, 1.2); hut(190, 140, h, 1); hut(-230, -40, h, 1.1); hut(230, -120, h, 1);
+    // Ski- & Schlittenverleih auf dem Plateau
+    box(g, 14, 8, 12, lam(0x2e5c3a), -75, plateauY + 4, pcz + 44); box(g, 15, 2, 13, white, -75, plateauY + 8.5, pcz + 44);
+    box(g, 11, 2.4, 0.5, lam(0xd6b04a), -75, plateauY + 9.6, pcz + 44 + 6.6);
+    // großer Weihnachtsbaum auf dem Plateau (immer)
+    xmasTree(g, 25, plateauY, pcz, 1.7);
+    // verschneiter Wald an der Basis
+    for (let i = 0; i < 54; i++) { const a = IE.rnd() * 6.283, rr = 250 + IE.rnd() * 300, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; if (tz < 230 && tz > -80 && Math.abs(tx) < 90) continue; snowyPine(g, tx, h, tz, 0.8 + IE.rnd() * 0.7, i % 4 === 0); }
     buildAirstrip(g, h);
+    const pcxW = cx, pczW = cz + pcz;
     SKI = {
-      x: cx, z: cz, h, topH, sx0: cx - 60, sx1: cx + 60, szTop: cz + szTop, szBot: cz + szBot, botH,
-      lift: { x: cx + 72, z: cz + szBot - 4 }, top: { x: cx, z: cz + szTop + 10 },
+      x: cx, z: cz, h, plateauY, plateau: { x: pcxW, z: pczW, r: topR - 8 },
+      sx0: cx - 65, sx1: cx + 65, szTop: cz + szTopL, szBot: cz + szBotL, topH, botH,
+      lift: { x: cx + gx, z: cz + stBz }, top: { x: pcxW + 60, z: pczW + 70 }, shop: { x: cx - 75, z: cz + pcz + 44 + 7 },
+      cabin, cabA: { x: cx + gx, y: botH + 24, z: cz + stBz }, cabB: { x: cx + gx, y: topH + 24, z: cz + stTz }, cabT: 0,
       slopeH(x, zz) { if (x > this.sx0 && x < this.sx1 && zz > this.szTop && zz < this.szBot) return this.botH + (this.szBot - zz) / (this.szBot - this.szTop) * (this.topH - this.botH); return null; }
     };
     AIRPORTS.push({ id: 'ski', name: '⛷️ Skigebiet', h, desk: { x: cx + 0, z: cz + 141 }, spawn: { x: cx - 18, z: cz + 118 } });
@@ -107,16 +135,45 @@
     g.banner('Angekommen', to.name, 'Guten Aufenthalt!', 4); try { g.sfx('pass'); } catch (e) {}
   }
 
-  // ---------- Skilift & Ski fahren ----------
-  function nearLift() { const g = G(); if (!g || !SKI || g.P.veh || g.P.interior || g.game.state !== 'play') return null; return Math.hypot(g.P.pos.x - SKI.lift.x, g.P.pos.z - SKI.lift.z) < 6 ? SKI : null; }
+  // ---------- Gondel, Ski-/Schlittenverleih, Ski & Rodeln ----------
+  function nearLift() { const g = G(); if (!g || !SKI || g.P.veh || g.P.interior || g.game.state !== 'play') return null; return Math.hypot(g.P.pos.x - SKI.lift.x, g.P.pos.z - SKI.lift.z) < 7 ? SKI : null; }
+  function nearSkiShop() { const g = G(); if (!g || !SKI || g.P.veh || g.P.interior || g.game.state !== 'play') return null; return Math.hypot(g.P.pos.x - SKI.shop.x, g.P.pos.z - SKI.shop.z) < 6 ? SKI : null; }
+  function buyGear(what, price) {
+    const g = G(), S = g.S; S.skiGear = S.skiGear || { owned: {} }; S.skiGear.owned = S.skiGear.owned || {};
+    if (what === 'ski') { if (!S.skiGear.ski) { if ((S.money || 0) < price) { g.toast('Nicht genug Geld', 2); return; } g.S.money -= price; } S.skiGear.ski = true; S.skiGear.sled = null; }
+    else { const id = what.split(':')[1]; if (!S.skiGear.owned[id]) { if ((S.money || 0) < price) { g.toast('Nicht genug Geld', 2); return; } g.S.money -= price; S.skiGear.owned[id] = true; } S.skiGear.sled = id; }
+    try { g.saveGame(true); } catch (e) {} g.sfx('pass'); openSkiShop();
+  }
+  function openSkiShop() {
+    const g = G(), S = g.S; S.skiGear = S.skiGear || { owned: {} }; const ow = S.skiGear.owned || {};
+    const rows = [
+      { name: '🎿 Ski', stat: S.skiGear.ski && !S.skiGear.sled ? 'Angezogen ✓' : (S.skiGear.ski ? 'Gekauft – anziehen' : 'Elegant den Hang runter · ' + g.fmt(80000)), btns: [{ label: S.skiGear.ski ? 'Anziehen' : 'Kaufen · ' + g.fmt(80000), buy: true, off: S.skiGear.ski && !S.skiGear.sled, fn: () => buyGear('ski', 80000) }] },
+      { name: '🛷 Holzschlitten', stat: S.skiGear.sled === 'holz' ? 'In Benutzung ✓' : (ow.holz ? 'Gekauft – nehmen' : 'Gemütlich rodeln · ' + g.fmt(60000)), btns: [{ label: ow.holz ? 'Nehmen' : 'Kaufen · ' + g.fmt(60000), buy: true, off: S.skiGear.sled === 'holz', fn: () => buyGear('sled:holz', 60000) }] },
+      { name: '🛷 Rennrodel (schnell)', stat: S.skiGear.sled === 'rennrodel' ? 'In Benutzung ✓' : (ow.rennrodel ? 'Gekauft – nehmen' : 'Richtig schnell den Berg runter · ' + g.fmt(150000)), btns: [{ label: ow.rennrodel ? 'Nehmen' : 'Kaufen · ' + g.fmt(150000), buy: true, off: S.skiGear.sled === 'rennrodel', fn: () => buyGear('sled:rennrodel', 150000) }] },
+      { name: 'Ausrüstung weglegen', stat: 'Zu Fuß weiter', btns: [{ label: 'Weglegen', fn: () => { S.skiGear.ski = false; S.skiGear.sled = null; try { g.saveGame(true); } catch (e) {} openSkiShop(); } }] }
+    ];
+    if (IE.xModal) IE.xModal('ski', '🎿 Ski- & Schlittenverleih', rows, 'Kauf Ski oder einen Schlitten und fahr/rodel den Hang hinunter. Mit der Gondel (unten) kommst du wieder hoch.');
+  }
   function skiUpdate(dt) {
-    const g = G(); if (!g || !SKI || g.game.state !== 'play') return; const P = g.P;
-    if (P.veh || P.interior || !P.onGround) return;
+    const g = G(); if (!g || !SKI || g.game.state !== 'play') return; const P = g.P, S = g.S;
+    // Gondel-Kabine fährt hin und her
+    if (SKI.cabin) { SKI.cabT = (SKI.cabT + dt * 0.1) % 1; const t = SKI.cabT < 0.5 ? SKI.cabT * 2 : (1 - SKI.cabT) * 2, a = SKI.cabA, b = SKI.cabB; SKI.cabin.position.set(a.x, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
+    if (P.veh || P.interior || !P.onGround) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
     const sh = SKI.slopeH(P.pos.x, P.pos.z);
-    if (sh == null) return;
-    P.pos.z += 30 * dt;                       // den Hang hinunter
-    if (!skiUpdate.told) { skiUpdate.told = 1; g.toast('⛷️ Ski! Lenke mit dem Joystick, fahr den Hang runter', 3); }
-    const h = P.h; if (h) { h.legL.rotation.set(0.12, 0, -0.12); h.legR.rotation.set(0.12, 0, 0.12); h.armL.rotation.set(-0.4, 0, -0.5); h.armR.rotation.set(-0.4, 0, 0.5); h.group.rotation.x = 0.22; }
+    if (sh == null) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
+    const gear = S.skiGear || {};
+    let spd = 11; if (gear.sled) spd = 48; else if (gear.ski) spd = 32;
+    P.pos.z += spd * dt;
+    if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : 'Kauf dir oben beim Verleih Ski oder einen Schlitten', 4); }
+    const h = P.h; if (!h) return;
+    if (gear.sled) {
+      if (!SKI.sledMesh) { SKI.sledMesh = new T.Mesh(new T.BoxGeometry(1.3, 0.35, 2.6), lam(0x6b4a2a)); g.scene.add(SKI.sledMesh); }
+      SKI.sledMesh.material.color.setHex(gear.sled === 'rennrodel' ? 0xc8101a : 0x6b4a2a); SKI.sledMesh.visible = true; SKI.sledMesh.position.set(P.pos.x, P.pos.y + 0.2, P.pos.z); SKI.sledMesh.rotation.y = P.yaw;
+      h.legL.rotation.set(1.0, 0, 0); h.legR.rotation.set(1.0, 0, 0); h.armL.rotation.set(0.2, 0, 0); h.armR.rotation.set(0.2, 0, 0); h.group.rotation.x = 0.1;
+    } else {
+      if (SKI.sledMesh) SKI.sledMesh.visible = false;
+      if (gear.ski) { h.legL.rotation.set(0.12, 0, -0.12); h.legR.rotation.set(0.12, 0, 0.12); h.armL.rotation.set(-0.4, 0, -0.5); h.armR.rotation.set(-0.4, 0, 0.5); h.group.rotation.x = 0.22; }
+    }
   }
 
   // ---------- Build-Hook (nach dem kompletten Welt-Build) ----------
@@ -137,14 +194,14 @@
   // ---------- groundH / supportH ----------
   const _gh = IE.groundH, _sh = IE.supportH;
   const zoneH = (x, z) => { for (const c of ZONES) if (x > c.x - c.hs && x < c.x + c.hs && z > c.z - c.hs && z < c.z + c.hs) return c.h; return null; };
-  const farH = (x, z) => { if (SKI) { const sh = SKI.slopeH(x, z); if (sh != null) return sh; } return zoneH(x, z); };
+  const farH = (x, z) => { if (SKI) { const p = SKI.plateau; if (Math.hypot(x - p.x, z - p.z) < p.r) return SKI.plateauY; const sh = SKI.slopeH(x, z); if (sh != null) return sh; } return zoneH(x, z); };
   IE.groundH = function (x, z) { if (x > -ITX && x < ITX && z > ITZ0 && z < ITZ1) return _gh(x, z); const h = farH(x, z); return h != null ? h : _gh(x, z); };
   IE.supportH = function (x, z, y) { if (x > -ITX && x < ITX && z > ITZ0 && z < ITZ1) return _sh(x, z, y); const h = farH(x, z); return h != null ? h : _sh(x, z, y); };
 
   // ---------- Prompt / Aktion ----------
   const _ep = IE.extraPrompt, _ea = IE.extraAct;
-  IE.extraPrompt = function () { try { if (nearDesk()) return '<b>E</b> · ✈️ Flug buchen'; if (nearLift()) return '<b>E</b> · 🚡 Mit dem Lift hoch'; } catch (e) {} return _ep ? _ep.call(this) : ''; };
-  IE.extraAct = function () { try { const a = nearDesk(); if (a) { openFlightMenu(a); return true; } const sk = nearLift(); if (sk) { G().teleportTo(sk.top.x, sk.topH + 0.3, sk.top.z); G().toast('⛷️ Oben! Fahr den Hang hinunter', 2.5); return true; } } catch (e) {} return _ea ? _ea.call(this) : false; };
+  IE.extraPrompt = function () { try { if (nearDesk()) return '<b>E</b> · ✈️ Flug buchen'; if (nearSkiShop()) return '<b>E</b> · 🎿 Ski & Schlitten mieten'; if (nearLift()) return '<b>E</b> · 🚡 Mit der Gondel hoch'; } catch (e) {} return _ep ? _ep.call(this) : ''; };
+  IE.extraAct = function () { try { const a = nearDesk(); if (a) { openFlightMenu(a); return true; } if (nearSkiShop()) { openSkiShop(); return true; } const sk = nearLift(); if (sk) { G().teleportTo(sk.top.x, sk.plateauY + 0.3, sk.top.z); G().toast('🚡 Oben angekommen! Fahr oder rodel den Hang hinunter', 3); return true; } } catch (e) {} return _ea ? _ea.call(this) : false; };
 
   // ---------- Ski-Update in extraUpdate einhängen ----------
   const _eu = IE.extraUpdate;
