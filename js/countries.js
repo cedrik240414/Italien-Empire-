@@ -48,8 +48,8 @@
     box(g, HS * 2, h + 14, HS * 2, snow, 0, h - (h + 14) / 2, 0);
     // Berg mit FLACHEM Gipfel (Frustum) + Schnee-Plateau
     const plateauY = h + 200, pcz = -200, topR = 155, botR = 390;
-    const mtn = new T.Mesh(new T.CylinderGeometry(topR, botR, plateauY - h, 10), lam(0x9aa6b3)); mtn.position.set(0, (plateauY + h) / 2, pcz); g.add(mtn);
-    const plat = new T.Mesh(new T.CylinderGeometry(topR, topR, 4, 10), snow); plat.position.set(0, plateauY - 1, pcz); g.add(plat);
+    const mtn = new T.Mesh(new T.CylinderGeometry(topR, botR, plateauY - h - 3, 10), lam(0x9aa6b3)); mtn.position.set(0, (plateauY + h) / 2 - 1.5, pcz); g.add(mtn);
+    const plat = new T.Mesh(new T.CylinderGeometry(topR, topR, 4, 10), snow); plat.position.set(0, plateauY - 2, pcz); g.add(plat);   // Oberkante = plateauY (Geh-Höhe) -> Spieler versinkt nicht
     // Ski-/Rodelhang vom Plateau-Südrand hinunter
     const szTopL = pcz + topR - 28, szBotL = 210, topH = plateauY, botH = h, ang = Math.atan2(topH - botH, szBotL - szTopL);
     const ramp = box(g, 220, 5, Math.hypot(szBotL - szTopL, topH - botH) + 12, snowB, 0, (topH + botH) / 2 - 2.5, (szTopL + szBotL) / 2); ramp.rotation.x = ang;
@@ -82,6 +82,13 @@
     box(g, 30, 11, 14, lam(0xb9d0e6), aX, h + 5.5, aZ + 42); box(g, 30, 2, 14, lam(0x8fb0cc), aX, h + 11.5, aZ + 42);
     box(g, 6, 16, 6, lam(0xcfe0ef), aX + 14, h + 8, aZ + 44); box(g, 9, 4, 4, lam(0x1a3a5a), aX, h + 8, aZ + 33);
     box(g, 9, 2.2, 0.5, lam(0x3a9bff), aX, h + 10.5, aZ + 49); // Flughafen-Schild
+    // ---- kleine verschneite Bergstadt (Westseite, abseits von Piste & Flughafen) ----
+    box(g, 230, 0.3, 8, lam(0xe7edf3), -230, h + 0.2, 150);     // verschneite Dorfstraße
+    box(g, 8, 0.3, 170, lam(0xe7edf3), -230, h + 0.2, 150);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const vx = -320 + c * 58, vz = 110 + r * 66; if (Math.abs(vx + 230) < 10 || Math.abs(vz - 150) < 10) continue; hut(vx, vz, h, 0.85 + ((r + c) % 2) * 0.25); }
+    for (let i = 0; i < 6; i++) snowyPine(g, -340 + i * 44, h, 96, 0.7, i % 2 === 0);
+    // Schneemann am Dorfplatz
+    { const sm = new T.Group(); sm.position.set(-230, h, 150); g.add(sm); for (const [sy, sr] of [[1.1, 1.1], [2.6, 0.8], [3.7, 0.55]]) { const b = new T.Mesh(new T.SphereGeometry(sr, 10, 8), white); b.position.y = sy; sm.add(b); } box(sm, 0.5, 0.5, 0.5, lam(0x1a1a1f), 0, 4.1, 0); box(sm, 1.1, 0.12, 1.1, lam(0x1a1a1f), 0, 4.35, 0); const no = new T.Mesh(new T.ConeGeometry(0.12, 0.6, 7), lam(0xf28a1a)); no.rotation.x = Math.PI / 2; no.position.set(0, 3.75, 0.5); sm.add(no); }
     const pcxW = cx, pczW = cz + pcz;
     SKI = {
       x: cx, z: cz, h, plateauY, plateau: { x: pcxW, z: pczW, r: topR - 8 },
@@ -118,6 +125,13 @@
     for (let i = 0; i < 26; i++) { const a = IE.rnd() * 6.283, rr = 130 + IE.rnd() * 450, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; box(g, 1.2, 8, 1.2, lam(0x7a5a2a), tx, h + 4, tz); const fr = new T.Mesh(new T.SphereGeometry(3.4, 8, 6), lam(0x4f8a39)); fr.position.set(tx, h + 9, tz); fr.scale.y = 0.5; g.add(fr); }
     for (let i = 0; i < 16; i++) { const a = IE.rnd() * 6.283, rr = 250 + IE.rnd() * 330, du = new T.Mesh(new T.SphereGeometry(50 + IE.rnd() * 60, 12, 8, 0, 6.3, 0, 1.57), lam(0xcdb57a)); du.scale.y = 0.35; du.position.set(Math.cos(a) * rr, h - 2, Math.sin(a) * rr); g.add(du); }
     for (let i = 0; i < 12; i++) { const a = IE.rnd() * 6.283, rr = 170 + IE.rnd() * 330, bx = Math.cos(a) * rr, bz = Math.sin(a) * rr; box(g, 10, 7, 10, lam([0xd8c38c, 0xcdb279, 0xe0ca94][i % 3]), bx, h + 3.5, bz); }
+    // ---- kleine Wüstenstadt (mit Gasse & Brunnen) ----
+    const tcx = -260, tcz = -220;
+    box(g, 12, 0.3, 150, lam(0xbfa877), tcx, h + 0.2, tcz);      // Sandgasse
+    box(g, 150, 0.3, 12, lam(0xbfa877), tcx, h + 0.2, tcz);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { if (r === 1 && c === 1) continue; const bx = tcx - 60 + c * 60, bz = tcz - 60 + r * 60, bh = 6 + (r + c) % 3 * 3; box(g, 14, bh, 14, lam([0xd8c38c, 0xcdb279, 0xe0ca94, 0xcebf8a][(r + c) % 4]), bx, h + bh / 2, bz); box(g, 15, 0.8, 15, lam(0xb79f6a), bx, h + bh + 0.4, bz); if ((r + c) % 2) box(g, 2.2, 3.2, 0.4, lam(0x6b4a2a), bx, h + 1.6, bz + 7); }
+    { const well = new T.Group(); well.position.set(tcx, h, tcz); g.add(well); const ring = new T.Mesh(new T.CylinderGeometry(2.2, 2.4, 2, 12), lam(0xa98f5e)); ring.position.y = 1; well.add(ring); for (const sx of [-2, 2]) box(well, 0.4, 4, 0.4, lam(0x6b4a2a), sx, 3, 0); const rf = new T.Mesh(new T.ConeGeometry(3, 1.6, 4), lam(0xc8341f)); rf.position.y = 5.3; rf.rotation.y = Math.PI / 4; well.add(rf); }
+    for (let i = 0; i < 6; i++) { const px = tcx - 70 + i * 28, pz = tcz + 80; box(g, 1.1, 7, 1.1, lam(0x7a5a2a), px, h + 3.5, pz); const fr = new T.Mesh(new T.SphereGeometry(3, 8, 6), lam(0x4f8a39)); fr.position.set(px, h + 8, pz); fr.scale.y = 0.5; g.add(fr); }
     buildAirstrip(g, h);
     AIRPORTS.push({ id: 'pyramiden', name: '🐫 Pyramiden-Land', h, desk: { x: cx + 0, z: cz + 141 }, spawn: { x: cx - 18, z: cz + 118 } });
     // ---- Kamel-Stand (nahe der Ankunft) ----
@@ -138,19 +152,22 @@
   // ---------- Flugbuchung ----------
   function nearDesk() {
     const g = G(); if (!g || g.P.veh || g.P.interior || g.game.state !== 'play') return null;
-    const P = g.P; for (const a of AIRPORTS) if (Math.hypot(P.pos.x - a.desk.x, P.pos.z - a.desk.z) < 6) return a;
+    const P = g.P; for (const a of AIRPORTS) if (Math.hypot(P.pos.x - a.desk.x, P.pos.z - a.desk.z) < 9) return a;
     return null;
   }
-  function flightPrice(from, to) { const d = Math.hypot(to.spawn.x - from.spawn.x, to.spawn.z - from.spawn.z); return Math.min(2000000, Math.max(40000, Math.round(d * 8 / 1000) * 1000)); }
+  function flightPrice(from, to) {
+    if (to.id === 'italien' || from.id !== 'italien') return 0;   // Rückflug / Flug ab Reiseziel ist kostenlos
+    const d = Math.hypot(to.spawn.x - from.spawn.x, to.spawn.z - from.spawn.z); return Math.min(2000000, Math.max(40000, Math.round(d * 8 / 1000) * 1000));
+  }
   function openFlightMenu(here) {
     const g = G(); if (!g) return;
-    const rows = AIRPORTS.filter(a => a.id !== here.id).map(a => { const price = flightPrice(here, a); return { name: a.name, stat: 'Flugpreis: ' + g.fmt(price), btns: [{ label: 'Fliegen · ' + g.fmt(price), buy: true, fn: () => bookFlight(here, a) }] }; });
-    if (IE.xModal) IE.xModal('flight', '✈️ Flughafen · ' + here.name, rows, 'Buche einen Flug (kostet Geld) oder flieg mit dem eigenen Flugzeug kostenlos hin.');
+    const rows = AIRPORTS.filter(a => a.id !== here.id).map(a => { const price = flightPrice(here, a); const free = price <= 0; return { name: a.name, stat: free ? 'Kostenlos' : 'Flugpreis: ' + g.fmt(price), btns: [{ label: free ? 'Kostenlos fliegen' : 'Fliegen · ' + g.fmt(price), buy: true, fn: () => bookFlight(here, a) }] }; });
+    if (IE.xModal) IE.xModal('flight', '✈️ Flughafen · ' + here.name, rows, 'Hinflug ab Italien kostet Geld – Rückflug ist kostenlos. Mit dem eigenen Flugzeug fliegst du immer gratis.');
   }
   function bookFlight(from, to) {
     const g = G(), price = flightPrice(from, to);
-    if ((g.S.money || 0) < price) { g.toast('Nicht genug Geld für den Flug', 2.5); return; }
-    g.S.money = Math.max(0, Math.round(g.S.money - price)); try { g.saveGame(true); } catch (e) {}
+    if (price > 0 && (g.S.money || 0) < price) { g.toast('Nicht genug Geld für den Flug', 2.5); return; }
+    if (price > 0) { g.S.money = Math.max(0, Math.round(g.S.money - price)); try { g.saveGame(true); } catch (e) {} }
     g.closeModals(); g.teleportTo(to.spawn.x, to.h + 0.1, to.spawn.z);
     g.banner('Angekommen', to.name, 'Guten Aufenthalt!', 4); try { g.sfx('pass'); } catch (e) {}
   }
@@ -186,29 +203,38 @@
     const g = G(); if (!g || !SKI || g.game.state !== 'play') return; const P = g.P, S = g.S;
     // Gondel-Kabine fährt hin und her
     if (SKI.cabin) { SKI.cabT = (SKI.cabT + dt * 0.1) % 1; const t = SKI.cabT < 0.5 ? SKI.cabT * 2 : (1 - SKI.cabT) * 2, a = SKI.cabA, b = SKI.cabB; SKI.cabin.position.set(a.x, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
-    if (P.veh || P.interior) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
-    const sh = SKI.slopeH(P.pos.x, P.pos.z);
-    if (sh == null || P.pos.y > sh + 6) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
-    P.pos.y = sh; P.onGround = true; P.vy = 0;          // auf der Piste bleiben
     const gear = S.skiGear || {};
-    let spd = 20; if (gear.sled) spd = 50; else if (gear.ski) spd = 34;   // auch ohne Ausrüstung rutscht man
-    P.pos.z += spd * dt;
-    if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : '⛷️ Du rutschst den Hang runter – oben gibt es Ski & Schlitten zum Kaufen', 4); }
-    const h = P.h; if (!h) return;
-    if (gear.sled) {
-      if (SKI.skiRig) SKI.skiRig.visible = false;
+    const onFoot = !P.veh && !P.interior;
+    // Auf der Piste: hangabwärts gleiten
+    const sh = onFoot ? SKI.slopeH(P.pos.x, P.pos.z) : null;
+    if (sh != null && P.pos.y <= sh + 6) {
+      P.pos.y = sh; P.onGround = true; P.vy = 0;          // auf der Piste bleiben
+      let spd = 20; if (gear.sled) spd = 50; else if (gear.ski) spd = 34;   // auch ohne Ausrüstung rutscht man
+      P.pos.z += spd * dt;
+      if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : '⛷️ Du rutschst den Hang runter – oben gibt es Ski & Schlitten zum Kaufen', 4); }
+    }
+    // Ausrüstung bleibt sichtbar, solange man sie trägt (verschwindet nicht nach der Fahrt)
+    const h = P.h;
+    const showSled = onFoot && !!gear.sled, showSki = onFoot && !!gear.ski && !gear.sled;
+    if (!showSled && SKI.sledMesh) SKI.sledMesh.visible = false;
+    if (!showSki && SKI.skiRig) SKI.skiRig.visible = false;
+    if (!h || (!showSled && !showSki)) return;
+    // Boden-Neigung in Blickrichtung (damit Ski/Schlitten sich nach vorne neigen)
+    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), ds = 1.6;
+    const hF = IE.groundH(P.pos.x + fx * ds, P.pos.z + fz * ds), hB = IE.groundH(P.pos.x - fx * ds, P.pos.z - fz * ds);
+    let pitch = Math.atan2(hB - hF, 2 * ds); if (!isFinite(pitch)) pitch = 0; pitch = Math.max(-0.9, Math.min(0.9, pitch));
+    const base = h.group;   // aktuelle Modell-Position -> Ausrüstung klebt am Spieler
+    if (showSled) {
       if (!SKI.sledMesh) { SKI.sledMesh = buildSledMesh(); g.scene.add(SKI.sledMesh); }
       if (SKI.sledWood) SKI.sledWood.color.setHex(gear.sled === 'rennrodel' ? 0xc8101a : 0x6b4a2a);
-      SKI.sledMesh.visible = true; SKI.sledMesh.position.set(P.pos.x, P.pos.y, P.pos.z); SKI.sledMesh.rotation.y = P.yaw;
-      h.legL.rotation.set(1.0, 0, 0); h.legR.rotation.set(1.0, 0, 0); h.armL.rotation.set(0.2, 0, 0); h.armR.rotation.set(0.2, 0, 0); h.group.rotation.x = 0.1;
+      SKI.sledMesh.visible = true; SKI.sledMesh.rotation.order = 'YXZ';
+      SKI.sledMesh.position.copy(base.position); SKI.sledMesh.rotation.set(pitch, P.yaw, 0);
+      h.legL.rotation.set(1.1, 0, 0); h.legR.rotation.set(1.1, 0, 0); h.armL.rotation.set(0.3, 0, 0); h.armR.rotation.set(0.3, 0, 0); h.group.rotation.x = pitch + 0.05;
     } else {
-      if (SKI.sledMesh) SKI.sledMesh.visible = false;
-      if (gear.ski) {
-        ensureSkiRig(g.scene);
-        SKI.skiRig.visible = true; SKI.skiRig.position.set(P.pos.x, P.pos.y, P.pos.z); SKI.skiRig.rotation.y = P.yaw;
-        // leicht gebeugte Knie, Arme halten die Stöcke
-        h.legL.rotation.set(0.14, 0, -0.1); h.legR.rotation.set(0.14, 0, 0.1); h.armL.rotation.set(0.35, 0, -0.18); h.armR.rotation.set(0.35, 0, 0.18); h.group.rotation.x = 0.2;
-      } else if (SKI.skiRig) SKI.skiRig.visible = false;
+      ensureSkiRig(g.scene);
+      SKI.skiRig.visible = true; SKI.skiRig.rotation.order = 'YXZ';
+      SKI.skiRig.position.copy(base.position); SKI.skiRig.rotation.set(pitch, P.yaw, 0);
+      h.legL.rotation.set(0.12, 0, -0.1); h.legR.rotation.set(0.12, 0, 0.1); h.armL.rotation.set(0.35, 0, -0.18); h.armR.rotation.set(0.35, 0, 0.18); h.group.rotation.x = pitch + 0.12;
     }
   }
   // zwei lange Bretter + zwei Skistöcke, als Gruppe die wir an den Spieler setzen
