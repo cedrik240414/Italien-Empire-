@@ -51,13 +51,13 @@
     const plat = new T.Mesh(new T.CylinderGeometry(topR, topR, 4, 10), snow); plat.position.set(0, plateauY - 1, pcz); g.add(plat);
     // Ski-/Rodelhang vom Plateau-Südrand hinunter
     const szTopL = pcz + topR - 28, szBotL = 210, topH = plateauY, botH = h, ang = Math.atan2(topH - botH, szBotL - szTopL);
-    const ramp = box(g, 130, 5, Math.hypot(szBotL - szTopL, topH - botH) + 12, snowB, 0, (topH + botH) / 2 - 2.5, (szTopL + szBotL) / 2); ramp.rotation.x = ang;
-    for (const s of [-1, 1]) for (let i = 0; i <= 8; i++) { const zz = szTopL + (szBotL - szTopL) * i / 8, yy = topH + (botH - topH) * i / 8; box(g, 0.8, 5, 0.8, lam(i % 2 ? 0xd11f2a : 0x1e5c2e), s * 67, yy + 2, zz); }
+    const ramp = box(g, 220, 5, Math.hypot(szBotL - szTopL, topH - botH) + 12, snowB, 0, (topH + botH) / 2 - 2.5, (szTopL + szBotL) / 2); ramp.rotation.x = ang;
+    for (const s of [-1, 1]) for (let i = 0; i <= 8; i++) { const zz = szTopL + (szBotL - szTopL) * i / 8, yy = topH + (botH - topH) * i / 8; box(g, 0.8, 5, 0.8, lam(i % 2 ? 0xd11f2a : 0x1e5c2e), s * 108, yy + 2, zz); }
     // Gondelbahn (Stationen, Masten, Kabel, bewegliche Kabine)
     const gx = 100, stBz = szBotL + 14, stTz = szTopL - 10;
     for (const [sz, sy] of [[stBz, botH], [stTz, topH]]) { box(g, 12, 9, 10, wood, gx, sy + 4.5, sz); box(g, 13, 2, 11, white, gx, sy + 9.5, sz); }
     for (let i = 1; i < 6; i++) { const zz = stBz + (stTz - stBz) * i / 6, yy = botH + (topH - botH) * i / 6; box(g, 2, 26, 2, lam(0x555), gx, yy + 13, zz); }
-    const cable = box(g, 0.8, 0.8, Math.hypot(stTz - stBz, topH - botH), lam(0x222), gx, (botH + topH) / 2 + 24, (stBz + stTz) / 2); cable.rotation.x = Math.atan2(topH - botH, stTz - stBz);
+    const cable = box(g, 0.6, 0.6, Math.hypot(stBz - stTz, topH - botH), lam(0x222), gx, (botH + topH) / 2 + 12, (stBz + stTz) / 2); cable.rotation.x = ang;
     const cabin = new T.Group(); box(cabin, 3.4, 3.6, 3, lam(0xc8372d), 0, 0, 0); box(cabin, 3.6, 0.5, 3.2, white, 0, 2, 0); box(cabin, 3.2, 1.6, 0.1, lam(0x9fd8f2), 0, 0.3, 1.5); scene.add(cabin);
     // Terrasse auf dem Plateau (Deck, Geländer, Schirme, Tische)
     box(g, 30, 0.6, 18, wood, 0, plateauY + 0.3, pcz + 92);
@@ -84,9 +84,9 @@
     const pcxW = cx, pczW = cz + pcz;
     SKI = {
       x: cx, z: cz, h, plateauY, plateau: { x: pcxW, z: pczW, r: topR - 8 },
-      sx0: cx - 65, sx1: cx + 65, szTop: cz + szTopL, szBot: cz + szBotL, topH, botH,
+      sx0: cx - 108, sx1: cx + 108, szTop: cz + szTopL, szBot: cz + szBotL, topH, botH,
       lift: { x: cx + gx, z: cz + stBz }, top: { x: pcxW + 60, z: pczW + 70 }, shop: { x: cx - 75, z: cz + pcz + 44 + 7 },
-      cabin, cabA: { x: cx + gx, y: botH + 24, z: cz + stBz }, cabB: { x: cx + gx, y: topH + 24, z: cz + stTz }, cabT: 0,
+      cabin, cabA: { x: cx + gx, y: botH + 12, z: cz + stBz }, cabB: { x: cx + gx, y: topH + 12, z: cz + stTz }, cabT: 0,
       slopeH(x, zz) { if (x > this.sx0 && x < this.sx1 && zz > this.szTop && zz < this.szBot) return this.botH + (this.szBot - zz) / (this.szBot - this.szTop) * (this.topH - this.botH); return null; }
     };
     AIRPORTS.push({ id: 'ski', name: '⛷️ Skigebiet', h, desk: { x: cx + aX, z: cz + aZ + 33 }, spawn: { x: cx + aX - 20, z: cz + aZ + 22 } });
@@ -164,13 +164,14 @@
     const g = G(); if (!g || !SKI || g.game.state !== 'play') return; const P = g.P, S = g.S;
     // Gondel-Kabine fährt hin und her
     if (SKI.cabin) { SKI.cabT = (SKI.cabT + dt * 0.1) % 1; const t = SKI.cabT < 0.5 ? SKI.cabT * 2 : (1 - SKI.cabT) * 2, a = SKI.cabA, b = SKI.cabB; SKI.cabin.position.set(a.x, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
-    if (P.veh || P.interior || !P.onGround) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
+    if (P.veh || P.interior) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
     const sh = SKI.slopeH(P.pos.x, P.pos.z);
-    if (sh == null) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
+    if (sh == null || P.pos.y > sh + 6) { if (SKI.sledMesh) SKI.sledMesh.visible = false; return; }
+    P.pos.y = sh; P.onGround = true; P.vy = 0;          // auf der Piste bleiben
     const gear = S.skiGear || {};
-    let spd = 11; if (gear.sled) spd = 48; else if (gear.ski) spd = 32;
+    let spd = 20; if (gear.sled) spd = 50; else if (gear.ski) spd = 34;   // auch ohne Ausrüstung rutscht man
     P.pos.z += spd * dt;
-    if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : 'Kauf dir oben beim Verleih Ski oder einen Schlitten', 4); }
+    if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : '⛷️ Du rutschst den Hang runter – oben gibt es Ski & Schlitten zum Kaufen', 4); }
     const h = P.h; if (!h) return;
     if (gear.sled) {
       if (!SKI.sledMesh) { SKI.sledMesh = new T.Mesh(new T.BoxGeometry(1.3, 0.35, 2.6), lam(0x6b4a2a)); g.scene.add(SKI.sledMesh); }
