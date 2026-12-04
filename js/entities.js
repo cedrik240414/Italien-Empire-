@@ -43,6 +43,8 @@ IE.makeHuman = function (o) {
     if (hs === 'long') box(0.26, 0.42, 0.08, o.hair, head, 0, -0.12, -0.14);
   }
   box(0.04, 0.03, 0.01, 0x111111, head, -0.06, 0.03, 0.126); box(0.04, 0.03, 0.01, 0x111111, head, 0.06, 0.03, 0.126);
+  if (o.mouth !== undefined) box(0.12, 0.035, 0.015, o.mouth, head, 0, -0.07, 0.127);
+  if (o.scarf !== undefined) { box(0.3, 0.14, 0.3, o.scarf, g, 0, 1.56, 0); box(0.09, 0.34, 0.05, o.scarf, g, 0.06, 1.34, 0.15); }
   if (o.beard !== undefined) { box(0.24, 0.1, 0.04, o.beard, head, 0, -0.09, 0.125); box(0.1, 0.03, 0.02, o.beard, head, 0, -0.02, 0.135); }
   // Masken
   const mk = o.maskColor !== undefined ? o.maskColor : 0x151515;

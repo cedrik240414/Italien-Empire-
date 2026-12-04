@@ -910,6 +910,7 @@ function setSnow(on) {
 }
 function updateXmas(dt) {
   const g = G(), P = g.P, inDubai = P.pos.x < -9000, on = IE.xmasActive() && !IE.onMoon && !inDubai;   // Deko & Kalender: nur im Dezember, nicht in Dubai
+  if (!updateXmas.cleaned && g.S && g.game.state === 'play') { updateXmas.cleaned = true; try { adventCleanup(); } catch (e) {} }
   const snow = IE.snowToday() && !IE.onMoon && !inDubai;                    // Schnee: auch im Nov/Winter, aber nicht in Dubai (Wüste)
   if (on && !XM.built) buildXmas();
   if (XM.built) { XM.lights.visible = on; XM.trees.visible = on; }
@@ -1011,6 +1012,24 @@ function openDoor(d) {
   openAdvent();
 }
 IE.openAdvent = openAdvent;
+// Vorzeitig (z.B. im Test-Modus) erhaltene Adventskalender-Sachen zurücknehmen –
+// das Türchen wird wieder geschlossen, sodass man es am richtigen Tag normal bekommt.
+function adventCleanup() {
+  const g = G(); if (!g) return; const S = g.S; if (!S || !Array.isArray(S.advent) || !S.advent.length) return;
+  const now = new Date(), real = now.getMonth() === 11 ? Math.min(24, now.getDate()) : 0;
+  let changed = false;
+  S.advent = S.advent.filter(d => {
+    if (d <= real) return true;                 // rechtmäßig geöffnet
+    const r = ADVENT[d]; if (!r) { changed = true; return false; }
+    if (r.car) { const i = S.cars.indexOf(r.car); if (i >= 0) { S.cars.splice(i, 1); changed = true; } if (S.tune) delete S.tune[r.car]; }
+    if (r.boat) { const i = S.boats.indexOf(r.boat); if (i >= 0) { S.boats.splice(i, 1); changed = true; } }
+    if (r.plane) { const i = S.planes.indexOf(r.plane); if (i >= 0) { S.planes.splice(i, 1); changed = true; } }
+    if (r.paint && S.paints) { const i = S.paints.indexOf(r.paint); if (i >= 0) { S.paints.splice(i, 1); changed = true; } }
+    changed = true; return false;               // Türchen wieder schließen
+  });
+  if (changed) { try { g.saveGame(true); } catch (e) {} }
+}
+IE.adventCleanup = adventCleanup;
 // ----- Boost für Flugzeuge -----
 let boostCool = 0;
 IE.planeBoost = function () {

@@ -113,8 +113,8 @@
 
   // ---------- Ablauf ----------
   function show(el) { for (const o of [sve, launcher, dubai]) o.hidden = (o !== el); }
-  // Studio-Intro -> Menü
-  setTimeout(() => { sve.style.opacity = '0'; setTimeout(() => show(launcher), 600); }, 2600);
+  // Studio-Intro -> direkt ins Spiel (Empire-Auswahl / Dubai entfernt)
+  setTimeout(() => { sve.style.opacity = '0'; setTimeout(() => startGameMode('italien'), 600); }, 2600);
 
   function startGameMode(mode) {
     window.IE_GAME = mode;

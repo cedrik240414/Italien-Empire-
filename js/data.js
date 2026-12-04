@@ -702,6 +702,36 @@ IE.packs.push(
 );
 IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);
 
+// ===================== HOLZ PACK (weißer Charakter, grüner Schal) =====================
+IE.cars.push(
+  { id: 'holzauto', name: 'Holz-Flitzer (Holz)',  price: 0, speed: 98, accel: 42, grip: 2.9, color: 0xf4f4f0, kind: 'super', pack: 'holz' },
+  { id: 'holzsuv',  name: 'Holz-Gelände (Holz)',  price: 0, speed: 56, accel: 22, grip: 2.6, color: 0xeef0ea, kind: 'suv',   pack: 'holz' }
+);
+IE.planes.push(
+  { id: 'holzjet',  name: 'Holz-Jet',  price: 0, speed: 175, minSpeed: 42, turn: 1.5, color: 0xf4f4f0, accent: 0x2e9e4f, kind: 'fighter', pack: 'holz' }
+);
+IE.boats.push(
+  { id: 'holzboot', name: 'Holz-Yacht', price: 0, speed: 34, accel: 9, color: 0xf4f4f0, accent: 0x2e9e4f, kind: 'yacht', pack: 'holz' }
+);
+IE.weapons.push(
+  { id: 'holzmg', name: 'Holz-Gewehr', price: 0, dmg: 40, rate: 0.09, range: 300, spread: 0.03, ammoPrice: 0, clip: 40, pellets: 1, auto: true, pack: 'holz' }
+);
+IE.skins.push(
+  { id: 'holzskin',  name: 'Holz',        cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x6b4a2a, jacket: 0x7a5230, shirt: 0x8a6038, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x2e9e4f, hands: 0xf4f4f0, shoes: 0x4a3420 } },
+  { id: 'holzgruen', name: 'Holz (Grün)', cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x2e5a2e, jacket: 0x2e9e4f, shirt: 0xf4f4f0, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x1e5c2e, hands: 0xf4f4f0, shoes: 0x1e5c2e } }
+);
+IE.carById = {}; IE.cars.forEach(c => IE.carById[c.id] = c);
+IE.planeById = {}; IE.planes.forEach(p => IE.planeById[p.id] = p);
+IE.boatById = {}; IE.boats.forEach(b => IE.boatById[b.id] = b);
+IE.weaponById = {}; IE.weapons.forEach(w => IE.weaponById[w.id] = w);
+IE.skinById = {}; IE.skins.forEach(s => IE.skinById[s.id] = s);
+IE.packs.push(
+  { id: 'holz', name: 'Holz', emoji: '🪵', color: 0x7a5230, price: 70000000,
+    desc: 'Weißer Holz-Charakter mit schwarzem Mund und grünem Schal – dazu Holz-Flitzer, Holz-Gelände, Holz-Jet, Holz-Yacht & Holz-Gewehr, alles im Weiß-Grün-Look.',
+    cars: ['holzauto', 'holzsuv'], planes: ['holzjet'], boats: ['holzboot'], weapons: ['holzmg'], skins: ['holzskin', 'holzgruen'] }
+);
+IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);
+
 // Handy-Läden in großen Städten (kein Innenraum – Kauf per E am Marker)
 IE.shops.push(
   { type: 'phone', city: 'neapel',  dx: 40,   dz: -70 },
