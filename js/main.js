@@ -1595,7 +1595,7 @@ function renderShop() {
     }
     row('♾️ Unendlich Munition', S.infAmmo ? 'Gekauft · alle Waffen feuern ohne Nachladen' : 'Nie wieder Munition kaufen – für immer', S.infAmmo ?
       [{ t: '✓ Gekauft', dis: true, f: () => { } }] :
-      [{ t: 'Kaufen · ' + fmt(1e12), buy: true, dis: S.money < 1e12, f: () => { S.money -= 1e12; S.infAmmo = true; game.ch.ammo = true; sfx('cash'); banner('♾️ Unendlich Munition', 'Freigeschaltet', 'Alle Waffen feuern jetzt ohne Nachladen', 5); } }]);
+      [{ t: 'Kaufen · ' + fmt(1e9), buy: true, dis: S.money < 1e9, f: () => { S.money -= 1e9; S.infAmmo = true; game.ch.ammo = true; sfx('cash'); banner('♾️ Unendlich Munition', 'Freigeschaltet', 'Alle Waffen feuern jetzt ohne Nachladen', 5); } }]);
     row('Schutzweste', `Panzerung ${Math.round(S.armor)} / 100`, [{ t: 'Kaufen · € 2.500', buy: true, dis: S.money < 2500 || S.armor >= 100, f: () => { S.money -= 2500; S.armor = 100; sfx('cash'); } }]);
     row('Erste-Hilfe-Set', `Gesundheit ${Math.round(P.health)} / ${maxHP()}`, [{ t: 'Kaufen · € 500', buy: true, dis: S.money < 500 || P.health >= maxHP(), f: () => { S.money -= 500; P.health = maxHP(); sfx('cash'); } }]);
   } else if (s.type === 'plane') {
