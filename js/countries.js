@@ -15,6 +15,7 @@
   const box = (parent, w, h, d, c, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), c.isMaterial ? c : lam(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
 
   let SKI = null;            // Skigebiet-Daten (Zone, Hang)
+  let CAMEL = null;          // Kamel-Stand im Wüstenland {x,z,h} + Reit-Kamel
   const H0 = 8;
 
   // ---------- gemeinsame Flughafen-Bauteile ----------
@@ -119,6 +120,19 @@
     for (let i = 0; i < 12; i++) { const a = IE.rnd() * 6.283, rr = 170 + IE.rnd() * 330, bx = Math.cos(a) * rr, bz = Math.sin(a) * rr; box(g, 10, 7, 10, lam([0xd8c38c, 0xcdb279, 0xe0ca94][i % 3]), bx, h + 3.5, bz); }
     buildAirstrip(g, h);
     AIRPORTS.push({ id: 'pyramiden', name: '🐫 Pyramiden-Land', h, desk: { x: cx + 0, z: cz + 141 }, spawn: { x: cx - 18, z: cz + 118 } });
+    // ---- Kamel-Stand (nahe der Ankunft) ----
+    const stx = 70, stz = 96;                      // relativ zur Zone-Mitte
+    const st = new T.Group(); st.position.set(stx, h, stz); g.add(st);
+    // Marktstand/Zelt
+    box(st, 7, 0.3, 5, lam(0xcdb279), 0, 0.15, 0);          // Boden-Teppich
+    for (const px of [-3, 3]) for (const pz of [-2, 2]) box(st, 0.25, 3, 0.25, lam(0x8a6a3a), px, 1.5, pz);   // Pfosten
+    const roof = new T.Mesh(new T.BoxGeometry(7.6, 0.3, 5.6), lam(0xc8341f)); roof.position.set(0, 3.15, 0); st.add(roof);
+    box(st, 7.6, 0.3, 5.6, lam(0xe0c88a), 0, 3.45, 0);
+    box(st, 6, 1, 1.4, lam(0x9a7340), 0, 0.9, -1.6);        // Theke
+    const sign = new T.Mesh(new T.PlaneGeometry(4.6, 1.2), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })); sign.position.set(0, 2.3, -2.45); st.add(sign);
+    // angebundene Kamele am Stand
+    camel(g, stx - 7, h, stz + 2, 1.2); camel(g, stx + 7, h, stz + 1, -1.1); camel(g, stx - 2, h, stz + 7, 2.4);
+    CAMEL = { x: cx + stx, z: cz + stz, h, ride: null };
   }
 
   // ---------- Flugbuchung ----------
@@ -150,6 +164,14 @@
     else { const id = what.split(':')[1]; if (!S.skiGear.owned[id]) { if ((S.money || 0) < price) { g.toast('Nicht genug Geld', 2); return; } g.S.money -= price; S.skiGear.owned[id] = true; } S.skiGear.sled = id; }
     try { g.saveGame(true); } catch (e) {} g.sfx('pass'); openSkiShop();
   }
+  // vom Garage-Menü aus bereits gekaufte Ausrüstung an-/ausziehen
+  IE.equipSki = function (what) {
+    const g = G(), S = g.S; S.skiGear = S.skiGear || { owned: {} }; S.skiGear.owned = S.skiGear.owned || {};
+    if (what === 'none') { S.skiGear.ski = false; S.skiGear.sled = null; }
+    else if (what === 'ski') { S.skiGear.ski = true; S.skiGear.sled = null; }
+    else { const id = what.split(':')[1]; if (S.skiGear.owned[id]) S.skiGear.sled = id; }
+    try { g.saveGame(true); } catch (e) {}
+  };
   function openSkiShop() {
     const g = G(), S = g.S; S.skiGear = S.skiGear || { owned: {} }; const ow = S.skiGear.owned || {};
     const rows = [
@@ -174,19 +196,85 @@
     if (!skiUpdate.told) { skiUpdate.told = 1; g.toast(gear.ski || gear.sled ? '⛷️ Fahr/rodel den Hang runter! (Gondel bringt dich wieder hoch)' : '⛷️ Du rutschst den Hang runter – oben gibt es Ski & Schlitten zum Kaufen', 4); }
     const h = P.h; if (!h) return;
     if (gear.sled) {
-      if (!SKI.sledMesh) { SKI.sledMesh = new T.Mesh(new T.BoxGeometry(1.3, 0.35, 2.6), lam(0x6b4a2a)); g.scene.add(SKI.sledMesh); }
-      SKI.sledMesh.material.color.setHex(gear.sled === 'rennrodel' ? 0xc8101a : 0x6b4a2a); SKI.sledMesh.visible = true; SKI.sledMesh.position.set(P.pos.x, P.pos.y + 0.2, P.pos.z); SKI.sledMesh.rotation.y = P.yaw;
+      if (SKI.skiRig) SKI.skiRig.visible = false;
+      if (!SKI.sledMesh) { SKI.sledMesh = buildSledMesh(); g.scene.add(SKI.sledMesh); }
+      if (SKI.sledWood) SKI.sledWood.color.setHex(gear.sled === 'rennrodel' ? 0xc8101a : 0x6b4a2a);
+      SKI.sledMesh.visible = true; SKI.sledMesh.position.set(P.pos.x, P.pos.y, P.pos.z); SKI.sledMesh.rotation.y = P.yaw;
       h.legL.rotation.set(1.0, 0, 0); h.legR.rotation.set(1.0, 0, 0); h.armL.rotation.set(0.2, 0, 0); h.armR.rotation.set(0.2, 0, 0); h.group.rotation.x = 0.1;
     } else {
       if (SKI.sledMesh) SKI.sledMesh.visible = false;
-      if (gear.ski) { h.legL.rotation.set(0.12, 0, -0.12); h.legR.rotation.set(0.12, 0, 0.12); h.armL.rotation.set(-0.4, 0, -0.5); h.armR.rotation.set(-0.4, 0, 0.5); h.group.rotation.x = 0.22; }
+      if (gear.ski) {
+        ensureSkiRig(g.scene);
+        SKI.skiRig.visible = true; SKI.skiRig.position.set(P.pos.x, P.pos.y, P.pos.z); SKI.skiRig.rotation.y = P.yaw;
+        // leicht gebeugte Knie, Arme halten die Stöcke
+        h.legL.rotation.set(0.14, 0, -0.1); h.legR.rotation.set(0.14, 0, 0.1); h.armL.rotation.set(0.35, 0, -0.18); h.armR.rotation.set(0.35, 0, 0.18); h.group.rotation.x = 0.2;
+      } else if (SKI.skiRig) SKI.skiRig.visible = false;
     }
+  }
+  // zwei lange Bretter + zwei Skistöcke, als Gruppe die wir an den Spieler setzen
+  function ensureSkiRig(scene) {
+    if (SKI.skiRig) return;
+    const rig = new T.Group();
+    const board = lam(0x2a2d33), tip = lam(0xd21f2a), pole = lam(0xb7bcc2);
+    const mkSki = (sx) => {
+      const sg = new T.Group();
+      const b = new T.Mesh(new T.BoxGeometry(0.17, 0.07, 1.95), board); b.position.set(0, 0.05, 0.25); sg.add(b);
+      const tp = new T.Mesh(new T.BoxGeometry(0.17, 0.07, 0.28), tip); tp.position.set(0, 0.12, 1.12); tp.rotation.x = -0.55; sg.add(tp);
+      sg.position.x = sx; rig.add(sg);
+    };
+    mkSki(-0.19); mkSki(0.19);
+    const mkPole = (px) => {
+      const pg = new T.Group();
+      const shaft = new T.Mesh(new T.BoxGeometry(0.045, 1.15, 0.045), pole); shaft.position.y = 0.6; pg.add(shaft);
+      const grip = new T.Mesh(new T.BoxGeometry(0.07, 0.14, 0.07), lam(0x1a1a1f)); grip.position.y = 1.18; pg.add(grip);
+      const basket = new T.Mesh(new T.BoxGeometry(0.17, 0.03, 0.17), pole); basket.position.y = 0.14; pg.add(basket);
+      pg.position.set(px, 0, -0.1); pg.rotation.x = 0.28; rig.add(pg);
+    };
+    mkPole(-0.46); mkPole(0.46);
+    rig.visible = false; SKI.skiRig = rig; scene.add(rig);
+  }
+  // richtiger Holzschlitten: Sitzlatten + zwei Kufen + vorne hochgebogen
+  function buildSledMesh() {
+    const grp = new T.Group();
+    const wood = lam(0x6b4a2a), metal = lam(0x8a8f96);
+    SKI.sledWood = wood;
+    for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(1.15, 0.08, 0.22), wood); s.position.set(0, 0.36, -0.75 + i * 0.5); grp.add(s); }
+    for (const sx of [-0.52, 0.52]) {
+      const run = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 2.6), metal); run.position.set(sx, 0.13, 0); grp.add(run);
+      for (const sz of [-0.8, 0.8]) { const st = new T.Mesh(new T.BoxGeometry(0.1, 0.26, 0.1), wood); st.position.set(sx, 0.26, sz); grp.add(st); }
+      const cu = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.55), metal); cu.position.set(sx, 0.3, 1.4); cu.rotation.x = -0.85; grp.add(cu);
+    }
+    grp.visible = false; return grp;
+  }
+
+  // ---------- Kamel reiten ----------
+  function nearCamelStand() {
+    const g = G(); if (!g || !CAMEL || g.game.state !== 'play') return false;
+    const P = g.P; if (P.veh || P.interior) return false;
+    return Math.hypot(P.pos.x - CAMEL.x, P.pos.z - CAMEL.z) < 8;
+  }
+  function mountCamel() {
+    const g = G(), P = g.P; if (!CAMEL) return;
+    if (!CAMEL.ride) { const grp = new T.Group(); camel(grp, 0, 0, 0, 0); g.scene.add(grp); CAMEL.ride = grp; }
+    CAMEL.riding = true; CAMEL.ride.visible = true; g.sfx('pass'); g.toast('🐫 Du reitest ein Kamel! Lauf wie gewohnt – E zum Absteigen', 4);
+  }
+  function dismountCamel() {
+    if (!CAMEL) return; CAMEL.riding = false; if (CAMEL.ride) CAMEL.ride.visible = false;
+    const g = G(); if (g && g.P && g.P.h) { g.P.h.legL.rotation.set(0, 0, 0); g.P.h.legR.rotation.set(0, 0, 0); g.P.h.armL.rotation.set(0, 0, 0); g.P.h.armR.rotation.set(0, 0, 0); g.P.h.group.rotation.x = 0; }
+  }
+  function camelUpdate(dt) {
+    const g = G(); if (!g || !CAMEL || !CAMEL.riding) return;
+    const P = g.P; if (P.veh || P.interior || g.game.state !== 'play') { dismountCamel(); return; }
+    const gh = IE.groundH(P.pos.x, P.pos.z);
+    CAMEL.ride.position.set(P.pos.x, gh, P.pos.z); CAMEL.ride.rotation.y = P.yaw - Math.PI / 2;
+    P.pos.y = gh + 2.25; P.onGround = true; P.vy = 0;                 // auf dem Kamel sitzen
+    const h = P.h; if (h) { h.legL.rotation.set(0.9, 0, -0.3); h.legR.rotation.set(0.9, 0, 0.3); h.armL.rotation.set(0.55, 0, 0); h.armR.rotation.set(0.55, 0, 0); h.group.rotation.x = 0; }
   }
 
   // ---------- Build-Hook (nach dem kompletten Welt-Build) ----------
   function buildAll(scene) {
     if (IE.water) IE.water.scale.set(2.6, 2.6, 1);      // riesiges Meer -> keine sichtbare Welt-Grenze
-    if (IE.sky) IE.sky.scale.setScalar(2.2);            // größerer Himmel um die fernen Ziele
+    // (Himmel NICHT skalieren: die Kugel folgt der Kamera; größer als die Sichtweite -> schwarzer Rand am Horizont)
     if (IE.airport && IE.airport.spawn) {
       const dx = IE.airport.x, dz = IE.airport.z - 36, hh = IE.airport.h || 14;
       AIRPORTS.push({ id: 'italien', name: 'Italien · Neapel', h: hh, desk: { x: dx, z: dz }, spawn: { x: IE.airport.spawn.x, z: IE.airport.spawn.z } });
@@ -208,12 +296,12 @@
 
   // ---------- Prompt / Aktion ----------
   const _ep = IE.extraPrompt, _ea = IE.extraAct;
-  IE.extraPrompt = function () { try { if (nearDesk()) return '<b>E</b> · ✈️ Flug buchen'; if (nearSkiShop()) return '<b>E</b> · 🎿 Ski & Schlitten mieten'; if (nearLift()) return '<b>E</b> · 🚡 Mit der Gondel hoch'; } catch (e) {} return _ep ? _ep.call(this) : ''; };
-  IE.extraAct = function () { try { const a = nearDesk(); if (a) { openFlightMenu(a); return true; } if (nearSkiShop()) { openSkiShop(); return true; } const sk = nearLift(); if (sk) { G().teleportTo(sk.top.x, sk.plateauY + 0.3, sk.top.z); G().toast('🚡 Oben angekommen! Fahr oder rodel den Hang hinunter', 3); return true; } } catch (e) {} return _ea ? _ea.call(this) : false; };
+  IE.extraPrompt = function () { try { if (CAMEL && CAMEL.riding) return '<b>E</b> · 🐫 Absteigen'; if (nearDesk()) return '<b>E</b> · ✈️ Flug buchen'; if (nearSkiShop()) return '<b>E</b> · 🎿 Ski & Schlitten mieten'; if (nearLift()) return '<b>E</b> · 🚡 Mit der Gondel hoch'; if (nearCamelStand()) return '<b>E</b> · 🐫 Kamel reiten'; } catch (e) {} return _ep ? _ep.call(this) : ''; };
+  IE.extraAct = function () { try { if (CAMEL && CAMEL.riding) { dismountCamel(); return true; } const a = nearDesk(); if (a) { openFlightMenu(a); return true; } if (nearSkiShop()) { openSkiShop(); return true; } const sk = nearLift(); if (sk) { G().teleportTo(sk.top.x, sk.plateauY + 0.3, sk.top.z); G().toast('🚡 Oben angekommen! Fahr oder rodel den Hang hinunter', 3); return true; } if (nearCamelStand()) { mountCamel(); return true; } } catch (e) {} return _ea ? _ea.call(this) : false; };
 
-  // ---------- Ski-Update in extraUpdate einhängen ----------
+  // ---------- Ski-/Kamel-Update in extraUpdate einhängen ----------
   const _eu = IE.extraUpdate;
-  IE.extraUpdate = function (dt) { if (_eu) _eu(dt); try { skiUpdate(dt); } catch (e) {} };
+  IE.extraUpdate = function (dt) { if (_eu) _eu(dt); try { skiUpdate(dt); } catch (e) {} try { camelUpdate(dt); } catch (e) {} };
 
   IE.airports = AIRPORTS;
 })();

@@ -2287,6 +2287,16 @@ function openGarage() {
   for (const p of planes) { const btns = [{ label: 'Am Boden', fn: () => deliver('plane', p.id, false) }, { label: 'In der Luft', buy: true, fn: () => deliver('plane', p.id, true) }]; if (p.glider) btns.push({ label: '🎨 Anpassen', fn: () => paintGlider(p) }); withSell(btns, p, 'planes', p.name); rows.push({ name: '✈ ' + p.name + (p.pack ? ' · 🎁 Pack' : '') + (p.glider ? ' · 🪁 Gleiter' : ''), stat: 'Flugzeug', btns }); }
   for (const b of boats) rows.push({ name: '⛵ ' + b.name + (b.pack ? ' · 🎁 Pack' : ''), stat: 'Boot · kommt ins nächste Wasser', btns: withSell([{ label: 'Herholen', buy: true, fn: () => deliver('boat', b.id) }], b, 'boats', b.name) });
   if (!rows.length) rows.push({ name: 'Noch keine Fahrzeuge', stat: 'Kauf dir Autos, Helikopter, Boote oder Flugzeuge in den Läden – dann kannst du sie hier überall herholen.' });
+  // 🎿 Ski & Rodel – eigener Platz für die Wintersport-Ausrüstung
+  const sgG = S.skiGear || { owned: {} }, owG = sgG.owned || {};
+  const sledNames = { holz: '🛷 Holzschlitten', rennrodel: '🛷 Rennrodel (schnell)' };
+  const ownsGear = sgG.ski || Object.keys(owG).some(k => owG[k]);
+  if (ownsGear && IE.equipSki) {
+    rows.push({ name: '— 🎿 Ski & Rodel —', stat: 'Deine Wintersport-Ausrüstung · wird im Ski-Gebiet getragen' });
+    if (sgG.ski) { const on = sgG.ski && !sgG.sled; rows.push({ name: '🎿 Ski', stat: on ? 'Angezogen ✓ · Ski + Stöcke' : 'Ski + 2 Stöcke', btns: [{ label: on ? '✓ Angezogen' : 'Anziehen', buy: !on, off: on, fn: () => { IE.equipSki('ski'); g.sfx('pass'); g.toast('🎿 Ski angezogen', 2); openGarage(); } }] }); }
+    for (const id of Object.keys(owG)) if (owG[id]) { const on = sgG.sled === id; rows.push({ name: sledNames[id] || ('🛷 ' + id), stat: on ? 'In Benutzung ✓' : 'Schlitten', btns: [{ label: on ? '✓ In Benutzung' : 'Nehmen', buy: !on, off: on, fn: () => { IE.equipSki('sled:' + id); g.sfx('pass'); g.toast('🛷 Schlitten genommen', 2); openGarage(); } }] }); }
+    rows.push({ name: '🚶 Ausrüstung weglegen', stat: 'Zu Fuß weiter', btns: [{ label: 'Weglegen', fn: () => { IE.equipSki('none'); g.toast('Ausrüstung weggelegt', 2); openGarage(); } }] });
+  }
   rows.push({ name: '🏁 Schnellreise zur Rennstrecke', stat: 'Autodromo dell\'Adriatico · € 2.000', btns: [{ label: 'Hinreisen', off: S.money < 2000, fn: () => { if (R && R.state !== 'lobby') return; S.money -= 2000; g.closeModals(); const sp = IE.raceStart; g.teleportTo(sp.x + 18, IE.groundH(sp.x, sp.z), sp.z + 18); } }] });
   for (const v of IE.villas.filter(v => (S.villas || []).includes(v.id))) rows.push({ name: '⌂ Nach Hause: ' + v.name, stat: 'kostenlos', btns: [{ label: 'Hinreisen', fn: () => { g.closeModals(); g.teleportTo(v.gate.x, v.y, v.gate.z); } }] });
   xModal('garage', 'Meine Fahrzeuge', rows, 'Gekaufte Fahrzeuge werden direkt zu dir gebracht. Ein vorher hergeholtes Exemplar verschwindet dabei.');
