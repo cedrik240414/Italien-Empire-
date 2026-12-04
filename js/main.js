@@ -315,7 +315,7 @@ function openWheel() {
     }
     const w = it.w, own = S.weapons[w.id] !== undefined;
     b.className = 'wslot' + (S.cur === w.id ? ' cur' : '') + (own ? '' : ' locked');
-    b.innerHTML = `${gunIcon(w.id)}<span class="wn">${w.name}</span><span class="wa">${own ? (w.id === 'faust' || w.melee ? '∞' : S.weapons[w.id]) : 'Armeria · ' + fmt(w.price)}</span>`;
+    b.innerHTML = `${gunIcon(w.id)}<span class="wn">${w.name}</span><span class="wa">${own ? (w.id === 'faust' || w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]) : 'Armeria · ' + fmt(w.price)}</span>`;
     b.disabled = !own;
     b.addEventListener('pointerenter', () => { $('wheelInfo').innerHTML = `<b>${w.name}</b><br>${own ? 'Schaden ' + w.dmg + ' · Reichweite ' + w.range + ' m' : 'Nicht im Besitz'}`; });
     b.addEventListener('click', e => { e.stopPropagation(); S.cur = w.id; updateGunModel(); closeModals(); sfx('beep', 0.5); });
@@ -327,7 +327,7 @@ function openWheel() {
 function updateWheelBtn() {
   const w = curWeapon(); const k = w.id + ':' + (S.weapons[w.id] || 0);
   if (game.wbk === k) return; game.wbk = k;
-  $('wheelBtn').innerHTML = `${gunIcon(w.id)}<span>${w.id === 'faust' ? 'Fäuste' : w.melee ? '∞' : S.weapons[w.id]}</span>`;
+  $('wheelBtn').innerHTML = `${gunIcon(w.id)}<span>${w.id === 'faust' ? 'Fäuste' : w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]}</span>`;
 }
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModals));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m) closeModals(); }));
@@ -570,7 +570,7 @@ function playerShoot(dt) {
   if (P.veh && (P.veh.type === 'heli' || P.veh.type === 'plane')) { if (!P.veh.def.armed) return; w = HELI_GUN; }
   else {
     if (P.veh && (w.id === 'faust' || w.melee)) return;
-    if (w.id !== 'faust' && !w.melee && S.weapons[w.id] <= 0) { if (P.fireT < -0.4) { toast('Keine Munition – kauf welche in einer Armeria'); P.fireT = 0.6; } return; }
+    if (w.id !== 'faust' && !w.melee && !game.ch.ammo && S.weapons[w.id] <= 0) { if (P.fireT < -0.4) { toast('Keine Munition – kauf welche in einer Armeria'); P.fireT = 0.6; } return; }
   }
   P.fireT = w.rate;
   if (!w.auto && !isTouch) inp.fire = false;
@@ -1593,6 +1593,9 @@ function renderShop() {
         [{ t: `+${w.clip} Schuss · ${fmt(w.ammoPrice)}`, buy: true, dis: S.money < w.ammoPrice, f: () => { S.money -= w.ammoPrice; S.weapons[w.id] += w.clip; sfx('cash'); } }, { t: 'Ausrüsten', dis: S.cur === w.id, f: () => { S.cur = w.id; updateGunModel(); } }] :
         [{ t: 'Kaufen · ' + fmt(w.price), buy: true, dis: S.money < w.price, f: () => { S.money -= w.price; S.weapons[w.id] = w.clip; S.cur = w.id; updateGunModel(); sfx('cash'); } }]);
     }
+    row('♾️ Unendlich Munition', S.infAmmo ? 'Gekauft · alle Waffen feuern ohne Nachladen' : 'Nie wieder Munition kaufen – für immer', S.infAmmo ?
+      [{ t: '✓ Gekauft', dis: true, f: () => { } }] :
+      [{ t: 'Kaufen · ' + fmt(1e12), buy: true, dis: S.money < 1e12, f: () => { S.money -= 1e12; S.infAmmo = true; game.ch.ammo = true; sfx('cash'); banner('♾️ Unendlich Munition', 'Freigeschaltet', 'Alle Waffen feuern jetzt ohne Nachladen', 5); } }]);
     row('Schutzweste', `Panzerung ${Math.round(S.armor)} / 100`, [{ t: 'Kaufen · € 2.500', buy: true, dis: S.money < 2500 || S.armor >= 100, f: () => { S.money -= 2500; S.armor = 100; sfx('cash'); } }]);
     row('Erste-Hilfe-Set', `Gesundheit ${Math.round(P.health)} / ${maxHP()}`, [{ t: 'Kaufen · € 500', buy: true, dis: S.money < 500 || P.health >= maxHP(), f: () => { S.money -= 500; P.health = maxHP(); sfx('cash'); } }]);
   } else if (s.type === 'plane') {
@@ -1953,7 +1956,7 @@ function updateHUD(dt) {
   $('moneyV').textContent = fmt(S.money);
   updateWheelBtn(); $('wheelBtn').hidden = !!P.veh || game.dead;
   if (gainT > 0) { gainT -= dt; if (gainT <= 0) $('moneyG').style.opacity = 0; }
-  const w = curWeapon(); $('wName').textContent = w.name; $('wAmmo').textContent = w.id === 'faust' ? '' : S.weapons[w.id];
+  const w = curWeapon(); $('wName').textContent = w.name; $('wAmmo').textContent = w.id === 'faust' ? '' : (w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]);
   const sn = starsN(); if (sn !== game.lastStars) { game.lastStars = sn; let st = ''; for (let i = 1; i <= 5; i++) st += `<span class="${sn >= i ? 'on' : ''}">★</span>`; $('stars').innerHTML = st; }
   $('hpB').style.width = clamp(P.health / maxHP() * 100, 0, 100) + '%'; $('arB').style.width = clamp(S.armor, 0, 100) + '%';
   if (P.veh) {
@@ -2125,6 +2128,7 @@ function startGame(cont, mode) {
   if (mode === 'online') {
     MODE = 'online'; SAVE_KEY = saveKeyFor('online'); Object.assign(S, JSON.parse(JSON.stringify(S_DEFAULT)), { money: 25000, mission: IE.missions.length });
     const so = store.get(); if (so) Object.assign(S, so, { mission: IE.missions.length });
+    if (S.infAmmo) game.ch.ammo = true;
     IE.setOnlineWorld(true);
     $('title').hidden = true; $('hudRoot').hidden = false; document.body.classList.add('playing', 'online');
     buildPlayerModel(); P.health = maxHP();
@@ -2138,6 +2142,7 @@ function startGame(cont, mode) {
   MODE = 'story'; SAVE_KEY = saveKeyFor('story'); // Story-Spiel: immer der Story-Slot
   const sv = cont ? store.get() : null;
   if (sv) Object.assign(S, sv); else { store.del(); }
+  if (S.infAmmo) game.ch.ammo = true;
   if (window.IE_GAME === 'dubai') S.mission = IE.missions.length; // Dubai: vorerst freies Spiel, keine Italien-Missionen
   IE.fixMissionSpots();
   $('title').hidden = true; $('hudRoot').hidden = false; document.body.classList.add('playing');
