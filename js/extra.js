@@ -279,23 +279,51 @@ function buildBanks(scene) {
   }
 }
 function nearBank(pos) { for (const s of banks) if (Math.hypot(pos.x - s.door.x, pos.z - s.door.z) < 7) return s; return null; }
-let bankRob = null;
-function updateBankRob(dt) {
-  if (!bankRob) return;
-  const g = G(), P = g.P, s = bankRob.s;
-  if (g.game.dead || P.veh || Math.hypot(P.pos.x - s.door.x, P.pos.z - s.door.z) > 14) { bankRob = null; g.toast('Banküberfall abgebrochen', 2); if (!g.mission.active) $('obj').hidden = true; return; }
-  bankRob.t += dt; const pc = Math.min(1, bankRob.t / 14);
-  // Fahndung steigt während des Überfalls bis 5
-  g.setWanted(Math.max(g.game.wanted, Math.min(5, 3 + pc * 2)));
-  if (!g.mission.active) { $('obj').hidden = false; $('obj').innerHTML = `<small>🏦 Banküberfall · ${s.name}</small>Tresor wird geknackt … ${Math.round(pc * 100)} %`; }
-  if (pc >= 1) {
-    const cash = 3000000 + Math.round(rnd() * 2000000);
-    g.addMoney(cash); g.setWanted(5); s.cool = g.game.time + 600;
-    g.banner('🏦 Banküberfall geschafft!', s.name, '+ ' + g.fmt(cash) + ' · 5 Sterne – entkomme der Armee!', 5); g.sfx('cash');
-    bankRob = null; if (!g.mission.active) $('obj').hidden = true;
+// ===== Banküberfall: in die Bank gehen -> Tresor sprengen -> Geld nehmen (auch zu zweit) =====
+let vaultCool = 0, heist = null;
+function ensureVault() {
+  const g = G(), it = IE.interiors && IE.interiors.bank; if (!it || it.vault) return; const scene = g.scene;
+  const vx = it.x, vz = it.z - it.D / 2 + 1.4, vy = it.y;
+  const steel = new T.MeshStandardMaterial({ color: 0x9fa6ad, metalness: 0.7, roughness: 0.45 });
+  const wall = new T.Mesh(new T.BoxGeometry(11, 5, 1.2), steel); wall.position.set(vx, vy + 2.5, vz); scene.add(wall);
+  const door = new T.Mesh(new T.CylinderGeometry(2.1, 2.1, 0.8, 22), new T.MeshStandardMaterial({ color: 0xcfd6dc, metalness: 0.9, roughness: 0.3 }));
+  door.rotation.x = Math.PI / 2; door.position.set(vx, vy + 2.4, vz + 0.7); scene.add(door);
+  const hub = new T.Mesh(new T.TorusGeometry(0.7, 0.16, 8, 18), new T.MeshStandardMaterial({ color: 0x7a8088, metalness: 0.9 })); hub.position.set(vx, vy + 2.4, vz + 1.05); scene.add(hub);
+  const gold = new T.Group(); gold.visible = false; scene.add(gold);
+  for (let k = 0; k < 12; k++) { const bar = new T.Mesh(new T.BoxGeometry(0.9, 0.42, 0.45), new T.MeshStandardMaterial({ color: 0xf2c230, metalness: 0.8, roughness: 0.3 })); bar.position.set(vx + (IE.rnd() - 0.5) * 5, vy + 0.25 + Math.floor(k / 6) * 0.45, vz + 2.4 + (IE.rnd() - 0.5) * 1.2); gold.add(bar); }
+  it.vault = { x: vx, z: vz + 1.9, y: vy, door, hub, gold, open: false };
+}
+function nearVault(P) { const it = IE.interiors && IE.interiors.bank; if (!it || !it.vault || !P.interior || P.interior.it !== it) return null; return Math.hypot(P.pos.x - it.vault.x, P.pos.z - it.vault.z) < 4.5 ? it.vault : null; }
+function startHeist() {
+  const g = G(); if (heist) return;
+  if (g.game.time < vaultCool) { g.toast('Der Tresor ist noch leer – komm später wieder', 2.5); return; }
+  heist = { stage: 'arm', t: 0 }; g.setWanted(Math.max(g.game.wanted, 3)); g.toast('💣 Bombe am Tresor angebracht! Geh in Deckung …', 3); g.sfx('beep');
+}
+function lootVault() {
+  const g = G(), it = IE.interiors && IE.interiors.bank, v = it && it.vault; if (!v || !v.open) return;
+  const cash = 3000000 + Math.round(IE.rnd() * 3000000);
+  g.addMoney(cash); g.setWanted(5); vaultCool = g.game.time + 600;
+  v.open = false; v.gold.visible = false; v.door.visible = true; v.hub.visible = true; heist = null;
+  if (!g.mission.active) $('obj').hidden = true;
+  g.banner('🏦 Beute gesichert!', g.fmt(cash), 'Jetzt raus aus der Bank und entkommen – 5 Sterne!', 5); g.sfx('cash');
+}
+function updateHeist(dt) {
+  if (!heist) return; const g = G(), it = IE.interiors && IE.interiors.bank, v = it && it.vault;
+  if (!v || !g.P.interior || g.P.interior.it !== it) { heist = null; if (!g.mission.active) $('obj').hidden = true; return; }
+  heist.t += dt;
+  if (heist.stage === 'arm') {
+    if (!g.mission.active) { $('obj').hidden = false; $('obj').innerHTML = `<small>🏦 Banküberfall</small>Tresor wird gesprengt in ${Math.max(0, Math.ceil(5 - heist.t))} …`; }
+    if (heist.t >= 5) {
+      v.open = true; v.door.visible = false; v.hub.visible = false; v.gold.visible = true;
+      for (let k = 0; k < 9; k++) { const sm = new T.Mesh(new T.SphereGeometry(1 + Math.random() * 2, 8, 6), new T.MeshBasicMaterial({ color: Math.random() < 0.4 ? 0xffa040 : 0x8a8a8a, transparent: true, opacity: 0.8 })); sm.position.set(v.x + (Math.random() - 0.5) * 4, v.y + 1 + Math.random() * 2, v.z - 1.5 + (Math.random() - 0.5) * 2); g.scene.add(sm); let a = 0; const iv = setInterval(() => { a += 0.06; sm.scale.setScalar(1 + a * 5); sm.material.opacity = 0.8 * (1 - a); if (a >= 1) { clearInterval(iv); g.scene.remove(sm); sm.geometry.dispose(); sm.material.dispose(); } }, 40); }
+      g.sfx('shot', 1); g.setWanted(5); g.banner('💥 Tresor gesprengt!', 'Nimm das Geld!', 'Geh zum offenen Tresor und drücke E · 5 Sterne', 4);
+      heist.stage = 'loot'; heist.t = 0;
+    }
+  } else if (heist.stage === 'loot') {
+    if (!g.mission.active) { $('obj').hidden = false; $('obj').innerHTML = `<small>🏦 Banküberfall</small>Nimm das Geld aus dem Tresor (E)`; }
   }
 }
-IE.bankActive = () => !!bankRob;
+IE.bankActive = () => !!heist;
 
 // ================= VILLEN =================
 function megaExtras(g, s, v, y, M) {
@@ -2401,15 +2429,15 @@ IE.extraPrompt = function () {
     }
   }
   { const ip = IE.islandPrompt && IE.islandPrompt(); if (ip) return ip; }
-  if (P.interior) { const it = P.interior.it; if (it.type === 'backrooms' && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 3.2) return g.S.backroomsLoot ? 'Die Truhe ist leer …' : '<b>E</b> · Truhe öffnen'; if (it.type.indexOf('villa') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 4.5) return '<b>E</b> · Ausruhen (Gesundheit voll + speichern)'; if (it.type.indexOf('villa_') === 0 && Math.hypot(P.pos.x - it.door.x, P.pos.z - it.door.z) > 3) return '<b>E</b> · Haus-Menü (Möbel & Lackierung)'; return ''; }
+  if (P.interior) { const it = P.interior.it; if (it.type === 'backrooms' && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 3.2) return g.S.backroomsLoot ? 'Die Truhe ist leer …' : '<b>E</b> · Truhe öffnen'; if (it.type.indexOf('villa') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 4.5) return '<b>E</b> · Ausruhen (Gesundheit voll + speichern)'; if (it.type.indexOf('villa_') === 0 && Math.hypot(P.pos.x - it.door.x, P.pos.z - it.door.z) > 3) return '<b>E</b> · Haus-Menü (Möbel & Lackierung)'; if (it.type === 'bank') { const v = nearVault(P); if (v) return heist ? (v.open ? '<b>E</b> · 💰 Geld aus dem Tresor nehmen' : 'Tresor wird gesprengt …') : (g.game.time < vaultCool ? 'Der Tresor ist leer – komm später wieder' : '<b>E</b> · 💣 Tresor sprengen'); } return ''; }
   if (!P.veh && rocket && Math.hypot(P.pos.x - RK.x, P.pos.z - RK.z) < 30) return IE.moonOpen() ? '<b>E</b> · Mit der Rakete zum Mond fliegen' : isAdm() ? '<b>E</b> · ★ Admin: Rakete jetzt für ALLE starten (Countdown ' + fmtCD(RK.launch - Date.now()) + ')' : 'Mondrakete · Start in ' + fmtCD(RK.launch - Date.now());
   if (!P.veh && IE.onMoon && Math.hypot(P.pos.x - MOON.x, P.pos.z - MOON.z) < 16) return '<b>E</b> · Zurück zur Erde fliegen';
   if (P.veh && P.veh.type === 'car' && IE.raceStart && Math.hypot(P.veh.pos.x - IE.raceStart.x, P.veh.pos.z - IE.raceStart.z) < 16 && (!R || R.state === 'lobby')) return '<b>E</b> · Rennen fahren / Spieler einladen';
   { const hv = hangarSaveTarget(); if (hv) return `<b>E</b> · ${hv.def.name} im Hangar speichern`; }
   if (R && R.state === 'lobby' && R.host) return '';
   if (!P.veh) {
-    if (rob || bankRob) return '';
-    const bk = nearBank(P.pos); if (bk) { if (g.game.time < bk.cool) return 'Der Tresor ist noch leer – komm später wieder'; return g.S.cur && g.S.cur !== 'faust' ? '<b>E</b> · 🏦 Bank überfallen (5 Sterne!)' : 'Mit einer Waffe kannst du die Bank überfallen'; }
+    if (rob) return '';
+    const bk = nearBank(P.pos); if (bk) return '<b>E</b> · 🏦 Bank betreten';
     const s = nearGas(P.pos); if (s) { if (g.game.time < s.cool) return 'Die Kasse ist noch leer – komm später wieder'; return g.S.cur && g.S.cur !== 'faust' ? '<b>E</b> · Tankstelle überfallen' : 'Mit einer Waffe kannst du die Tankstelle überfallen'; }
     const v = nearVilla(P.pos); if (v) { const o = ownedByOther(v); if (o) return v.name + ' gehört ' + o.nick; return (g.S.villas || []).includes(v.id) ? `<b>E</b> · Haus-Menü ${v.name}` : `<b>E</b> · ${v.name} kaufen · ${g.fmt(v.price)}`; }
   }
@@ -2446,7 +2474,7 @@ IE.extraAct = function () {
   if (P.interior && P.interior.it.type === 'backrooms' && Math.hypot(P.pos.x - P.interior.it.item.x, P.pos.z - P.interior.it.item.z) < 3.2) { if (!g.S.backroomsLoot) { g.S.backroomsLoot = true; g.addMoney(100000000, true); g.sfx('cash'); g.banner('JACKPOT', 'Die Truhe der Backrooms', '+ ' + g.fmt(100000000), 6); g.saveGame(true); } return true; }
   if (!P.veh && !P.interior && rocket && Math.hypot(P.pos.x - RK.x, P.pos.z - RK.z) < 30) { if (!IE.moonOpen() && isAdm() && window.IEaccount && IEaccount.unlockMoon) IEaccount.unlockMoon(); if (IE.moonOpen() || isAdm()) startLaunch(true); else g.toast('Die Rakete startet am 25. November um 16:00 Uhr', 3); return true; }
   if (!P.veh && IE.onMoon && Math.hypot(P.pos.x - MOON.x, P.pos.z - MOON.z) < 16) { startLaunch(false); return true; }
-  if (P.interior) { const it = P.interior.it; if (it.type.indexOf('villa') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 4.5) { P.health = Math.max(P.health, g.maxHP()); g.saveGame(); g.toast('Ausgeruht · Spiel gespeichert', 2.5); g.sfx('pass'); return true; } if (it.type.indexOf('villa_') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.door.x, P.pos.z - it.door.z) > 3) { villaMenu(P.interior.villa); return true; } return false; }
+  if (P.interior) { const it = P.interior.it; if (it.type.indexOf('villa') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.item.x, P.pos.z - it.item.z) < 4.5) { P.health = Math.max(P.health, g.maxHP()); g.saveGame(); g.toast('Ausgeruht · Spiel gespeichert', 2.5); g.sfx('pass'); return true; } if (it.type.indexOf('villa_') === 0 && P.interior.villa && Math.hypot(P.pos.x - it.door.x, P.pos.z - it.door.z) > 3) { villaMenu(P.interior.villa); return true; } if (it.type === 'bank') { const v = nearVault(P); if (v) { if (v.open) lootVault(); else startHeist(); return true; } } return false; }
   if (P.veh && P.veh.type === 'car' && IE.raceStart && Math.hypot(P.veh.pos.x - IE.raceStart.x, P.veh.pos.z - IE.raceStart.z) < 16 && (!R || R.state === 'lobby')) {
     if (g.mission.active) { g.toast('Erst die Mission beenden', 2); return true; }
     if (P.veh.speed > 6) { g.toast('Halte an, um das Rennmenü zu öffnen', 2); return true; }
@@ -2455,7 +2483,7 @@ IE.extraAct = function () {
   { const hv = hangarSaveTarget(); if (hv) { (hv.type === 'plane' ? g.S.planes : g.S.helis).push(hv.def.id); hv.owned = true; g.saveGame(); g.sfx('pass'); g.banner('Im Hangar gespeichert', hv.def.name, 'Ab jetzt kannst du ihn jederzeit spawnen – im Hangar oder über „Meine Fahrzeuge“', 4); return true; } }
   if (!P.veh) {
     const bk = nearBank(P.pos);
-    if (bk) { if (g.game.time >= bk.cool && g.S.cur && g.S.cur !== 'faust' && !bankRob && !rob) { bankRob = { s: bk, t: 0 }; g.setWanted(Math.max(g.game.wanted, 3)); g.toast('🏦 Überfall auf die Bank! Knack den Tresor!', 3); g.sfx('shot', 0.7); } return true; }
+    if (bk) { ensureVault(); g.enterInterior('bank', bk.door.x, bk.door.z, bk); g.toast('🏦 ' + bk.name + ' – geh zum Tresor und sprenge ihn (allein oder zu zweit)', 4); return true; }
     const s = nearGas(P.pos);
     if (s) { if (g.game.time >= s.cool && g.S.cur && g.S.cur !== 'faust' && !rob) { rob = { s, t: 0 }; g.setWanted(Math.max(g.game.wanted, 2)); g.toast('Hände hoch! Das ist ein Überfall!', 2.5); g.sfx('shot', 0.6); } return true; }
     const v = nearVilla(P.pos);
@@ -2481,7 +2509,7 @@ function bizTick(dt) {
 IE.extraUpdate = function (dt) {
   bizTick(dt); guardManager(dt); updateBombs(dt); updateMissiles(dt); updateTorpedoes(dt); updateXmas(dt); updateBoost(dt); updateChute(); updateDriftSmoke(dt); updateHouses(); petTick(dt); homePetsTick(dt); updateBackrooms(dt); updateMoon(dt); updateLaunch(dt);
   if (IE.raceBeam) IE.raceBeam.visible = !R;
-  updateRace(dt); updateRob(dt); updateBankRob(dt);
+  updateRace(dt); updateRob(dt); updateHeist(dt);
 };
 // ===== Admin-Cutscenes (Jet-Überflug & Spiel-Trailer) =====
 (function () {
