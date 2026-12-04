@@ -74,7 +74,13 @@
     xmasTree(g, 25, plateauY, pcz, 1.7);
     // verschneiter Wald an der Basis
     for (let i = 0; i < 54; i++) { const a = IE.rnd() * 6.283, rr = 250 + IE.rnd() * 300, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; if (tz < 230 && tz > -80 && Math.abs(tx) < 90) continue; snowyPine(g, tx, h, tz, 0.8 + IE.rnd() * 0.7, i % 4 === 0); }
-    buildAirstrip(g, h);
+    // kleiner Flughafen direkt neben dem Berg (Ostseite) – hier kommt man an
+    const aX = 470, aZ = -120;
+    box(g, 170, 0.5, 24, lam(0x3b3b42), aX, h + 0.25, aZ);
+    for (let i = -4; i <= 4; i++) box(g, 8, 0.52, 1.4, lam(0xdddddd), aX + i * 18, h + 0.27, aZ);
+    box(g, 30, 11, 14, lam(0xb9d0e6), aX, h + 5.5, aZ + 42); box(g, 30, 2, 14, lam(0x8fb0cc), aX, h + 11.5, aZ + 42);
+    box(g, 6, 16, 6, lam(0xcfe0ef), aX + 14, h + 8, aZ + 44); box(g, 9, 4, 4, lam(0x1a3a5a), aX, h + 8, aZ + 33);
+    box(g, 9, 2.2, 0.5, lam(0x3a9bff), aX, h + 10.5, aZ + 49); // Flughafen-Schild
     const pcxW = cx, pczW = cz + pcz;
     SKI = {
       x: cx, z: cz, h, plateauY, plateau: { x: pcxW, z: pczW, r: topR - 8 },
@@ -83,7 +89,7 @@
       cabin, cabA: { x: cx + gx, y: botH + 24, z: cz + stBz }, cabB: { x: cx + gx, y: topH + 24, z: cz + stTz }, cabT: 0,
       slopeH(x, zz) { if (x > this.sx0 && x < this.sx1 && zz > this.szTop && zz < this.szBot) return this.botH + (this.szBot - zz) / (this.szBot - this.szTop) * (this.topH - this.botH); return null; }
     };
-    AIRPORTS.push({ id: 'ski', name: '⛷️ Skigebiet', h, desk: { x: cx + 0, z: cz + 141 }, spawn: { x: cx - 18, z: cz + 118 } });
+    AIRPORTS.push({ id: 'ski', name: '⛷️ Skigebiet', h, desk: { x: cx + aX, z: cz + aZ + 33 }, spawn: { x: cx + aX - 20, z: cz + aZ + 22 } });
   }
 
   // ---------- PYRAMIDEN-LAND ----------
