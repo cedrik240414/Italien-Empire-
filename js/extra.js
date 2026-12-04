@@ -1680,6 +1680,7 @@ IE.onRaceMsg = function (msg) {
 };
 
 // ----- Menü (xModal) -----
+IE.xModal = xModal;
 function xModal(key, title, rows, hint) {
   const g = G(); g.closeModals(); document.body.classList.add('modalopen');
   const m = $('xModal'); m.dataset.k = key; m.hidden = false; $('xTitle').textContent = title; $('xHint').textContent = hint || '';
