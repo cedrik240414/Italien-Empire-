@@ -717,8 +717,8 @@ IE.weapons.push(
   { id: 'holzmg', name: 'Holz-Gewehr', price: 0, dmg: 40, rate: 0.09, range: 300, spread: 0.03, ammoPrice: 0, clip: 40, pellets: 1, auto: true, pack: 'holz' }
 );
 IE.skins.push(
-  { id: 'holzskin',  name: 'Holz',        cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x6b4a2a, jacket: 0x7a5230, shirt: 0x8a6038, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x2e9e4f, hands: 0xf4f4f0, shoes: 0x4a3420 } },
-  { id: 'holzgruen', name: 'Holz (Grün)', cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x2e5a2e, jacket: 0x2e9e4f, shirt: 0xf4f4f0, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x1e5c2e, hands: 0xf4f4f0, shoes: 0x1e5c2e } }
+  { id: 'holzskin',  name: 'Holz',        cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x6b4a2a, jacket: 0xf4f4f0, shirt: 0xf4f4f0, sleeves: 0xf4f4f0, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x2e9e4f, hands: 0xf4f4f0, shoes: 0x6b4a2a } },
+  { id: 'holzgruen', name: 'Holz (Grün)', cat: 'Pack', price: 0, fromPack: 'holz', look: { pants: 0x6b4a2a, jacket: 0xf4f4f0, shirt: 0xf4f4f0, sleeves: 0xf4f4f0, skin: 0xf4f4f0, hair: 0xf4f4f0, hairStyle: 'none', mouth: 0x101010, scarf: 0x1e8c3e, hands: 0xf4f4f0, shoes: 0x6b4a2a } }
 );
 IE.carById = {}; IE.cars.forEach(c => IE.carById[c.id] = c);
 IE.planeById = {}; IE.planes.forEach(p => IE.planeById[p.id] = p);
