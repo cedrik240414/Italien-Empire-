@@ -103,20 +103,20 @@
     for (const sx of [-0.95, 0.9]) for (const sz of [-0.35, 0.35]) box(g, 0.28, 1.5, 0.28, dk, sx, 0.75, sz);
   }
   function buildPyramids(scene) {
-    const cx = 7200, cz = 5200, h = H0, HS = 360;      // noch weiter weg
+    const cx = 5400, cz = 4300, h = H0, HS = 620;      // weiter weg als das Skigebiet, aber groß & innerhalb der Welt
     ZONES.push({ x: cx, z: cz, hs: HS, h });
     const g = new T.Group(); g.position.set(cx, 0, cz); scene.add(g);
     box(g, HS * 2, h + 14, HS * 2, lam(0xdcc188), 0, h - (h + 14) / 2, 0);
-    // Pyramiden
-    for (const [dx, dz, r, ph] of [[-30, -40, 60, 72], [60, 10, 44, 54], [120, -60, 32, 40]]) { const p = new T.Mesh(new T.ConeGeometry(r, ph, 4), lam(0xe0c88a)); p.position.set(dx, h + ph / 2, dz); p.rotation.y = Math.PI / 4; g.add(p); }
+    // Pyramiden (größer & mehr)
+    for (const [dx, dz, r, ph] of [[-40, -60, 90, 110], [90, 10, 60, 74], [180, -90, 42, 52], [-180, 60, 50, 62]]) { const p = new T.Mesh(new T.ConeGeometry(r, ph, 4), lam(0xe0c88a)); p.position.set(dx, h + ph / 2, dz); p.rotation.y = Math.PI / 4; g.add(p); }
     // Sphinx
-    box(g, 14, 7, 30, lam(0xd8bd82), -90, h + 3.5, 40); box(g, 8, 9, 8, lam(0xd8bd82), -90, h + 9, 26);
-    // Kamele
-    for (let i = 0; i < 7; i++) { const a = IE.rnd() * 6.283, rr = 80 + IE.rnd() * 200; camel(g, Math.cos(a) * rr, h, Math.sin(a) * rr + 40, IE.rnd() * 6.283); }
-    // Palmen + Dünen + ein paar Häuser
-    for (let i = 0; i < 14; i++) { const a = IE.rnd() * 6.283, rr = 120 + IE.rnd() * 220, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; box(g, 1.2, 8, 1.2, lam(0x7a5a2a), tx, h + 4, tz); const fr = new T.Mesh(new T.SphereGeometry(3.4, 8, 6), lam(0x4f8a39)); fr.position.set(tx, h + 9, tz); fr.scale.y = 0.5; g.add(fr); }
-    for (let i = 0; i < 8; i++) { const a = IE.rnd() * 6.283, rr = 200 + IE.rnd() * 120, du = new T.Mesh(new T.SphereGeometry(40 + IE.rnd() * 40, 12, 8, 0, 6.3, 0, 1.57), lam(0xcdb57a)); du.scale.y = 0.35; du.position.set(Math.cos(a) * rr, h - 2, Math.sin(a) * rr); g.add(du); }
-    for (let i = 0; i < 6; i++) { const a = IE.rnd() * 6.283, rr = 150 + IE.rnd() * 150, bx = Math.cos(a) * rr, bz = Math.sin(a) * rr; box(g, 10, 7, 10, lam([0xd8c38c, 0xcdb279, 0xe0ca94][i % 3]), bx, h + 3.5, bz); }
+    box(g, 16, 8, 34, lam(0xd8bd82), -120, h + 4, 60); box(g, 9, 10, 9, lam(0xd8bd82), -120, h + 10, 44);
+    // Kamele (verteilt über das größere Land)
+    for (let i = 0; i < 12; i++) { const a = IE.rnd() * 6.283, rr = 90 + IE.rnd() * 420; camel(g, Math.cos(a) * rr, h, Math.sin(a) * rr + 40, IE.rnd() * 6.283); }
+    // Palmen + Dünen + Häuser (weiter gestreut)
+    for (let i = 0; i < 26; i++) { const a = IE.rnd() * 6.283, rr = 130 + IE.rnd() * 450, tx = Math.cos(a) * rr, tz = Math.sin(a) * rr; box(g, 1.2, 8, 1.2, lam(0x7a5a2a), tx, h + 4, tz); const fr = new T.Mesh(new T.SphereGeometry(3.4, 8, 6), lam(0x4f8a39)); fr.position.set(tx, h + 9, tz); fr.scale.y = 0.5; g.add(fr); }
+    for (let i = 0; i < 16; i++) { const a = IE.rnd() * 6.283, rr = 250 + IE.rnd() * 330, du = new T.Mesh(new T.SphereGeometry(50 + IE.rnd() * 60, 12, 8, 0, 6.3, 0, 1.57), lam(0xcdb57a)); du.scale.y = 0.35; du.position.set(Math.cos(a) * rr, h - 2, Math.sin(a) * rr); g.add(du); }
+    for (let i = 0; i < 12; i++) { const a = IE.rnd() * 6.283, rr = 170 + IE.rnd() * 330, bx = Math.cos(a) * rr, bz = Math.sin(a) * rr; box(g, 10, 7, 10, lam([0xd8c38c, 0xcdb279, 0xe0ca94][i % 3]), bx, h + 3.5, bz); }
     buildAirstrip(g, h);
     AIRPORTS.push({ id: 'pyramiden', name: '🐫 Pyramiden-Land', h, desk: { x: cx + 0, z: cz + 141 }, spawn: { x: cx - 18, z: cz + 118 } });
   }
@@ -185,7 +185,8 @@
 
   // ---------- Build-Hook (nach dem kompletten Welt-Build) ----------
   function buildAll(scene) {
-    if (IE.water) IE.water.scale.set(1.9, 1.9, 1);
+    if (IE.water) IE.water.scale.set(2.6, 2.6, 1);      // riesiges Meer -> keine sichtbare Welt-Grenze
+    if (IE.sky) IE.sky.scale.setScalar(2.2);            // größerer Himmel um die fernen Ziele
     if (IE.airport && IE.airport.spawn) {
       const dx = IE.airport.x, dz = IE.airport.z - 36, hh = IE.airport.h || 14;
       AIRPORTS.push({ id: 'italien', name: 'Italien · Neapel', h: hh, desk: { x: dx, z: dz }, spawn: { x: IE.airport.spawn.x, z: IE.airport.spawn.z } });
