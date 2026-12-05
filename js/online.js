@@ -38,8 +38,9 @@ O.join = async function (isPublic, code, title) {
   room.onPeers(onPeers, e => G().toast('Online-Verbindung beendet (' + e.code + ')', 4));
   room.on('hit', onHit); room.on('kill', onKill); room.on('job', onJob); room.on('jobstep', onJobStep); room.on('jobkill', onJobKill);
   room.on('free', onFree); room.on('chat', onChat);
+  room.on('mafia', onMafia); room.on('mfchat', onMfChat); room.on('gift', onGift);
   room.onConnection(c => { O.connected = c; updateBadge(); });
-  room.on('admin', msg => { const d = msg.data || {}; if (msg.adm && d.moon !== undefined && window.IEaccount && IEaccount.setMoon) IEaccount.setMoon(d.moon !== 0); if (msg.adm && window.IEaccount && d.kick && d.kick === IEaccount.slug && IEaccount.onBanned) IEaccount.onBanned(); });
+  room.on('admin', msg => { const d = msg.data || {}; if (msg.adm && d.moon !== undefined && window.IEaccount && IEaccount.setMoon) IEaccount.setMoon(d.moon !== 0); if (msg.adm && window.IEaccount && d.kick && d.kick === IEaccount.slug && IEaccount.onBanned) IEaccount.onBanned(); if (msg.adm && d.banMafia && IE.mafia && IE.mafia.onBan) IE.mafia.onBan(d.banMafia); });
   await loadStats(); dirty = true; flushStats();
   updateBadge();
 };
@@ -61,6 +62,14 @@ O.freeNearbyJailed = function () {
 };
 O.adminMoon = function (open) { if (room) room.emit('admin', { moon: open === false ? 0 : 1 }).catch(() => { }); };
 O.adminKick = function (slug) { if (room) room.emit('admin', { kick: slug }).catch(() => { }); };
+O.adminBanMafia = function (name) { if (room) room.emit('admin', { banMafia: String(name || '').slice(0, 18) }).catch(() => { }); };
+// ---------- Mafia: Einladen/Kicken, eigener Chat, Geld schenken ----------
+O.sendMafia = function (peer, data) { if (room && peer) room.emit('mafia', Object.assign({ to: peer }, data)).catch(() => { }); };
+function onMafia(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; if (d.type === 'invite') IE.mafia.onInvite(d); else if (d.type === 'kick') IE.mafia.onKick(d); }
+O.sendMafiaChat = function (text) { if (room && text) { const S = G().S; if (!S.mafia) return; room.emit('mfchat', { t: String(text).slice(0, 120), nm: (window.IEaccount && IEaccount.nick) || 'Spieler', mf: S.mafia.name }).catch(() => { }); } };
+function onMfChat(msg) { const d = msg.data || {}; if (msg.sameTab || !d.t || !IE.mafia) return; IE.mafia.onChat(d.nm, d.t, d.mf); }
+O.sendGift = function (peer, amount) { if (room && peer) room.emit('gift', { to: peer, amt: Math.max(0, Math.round(amount || 0)), nm: (window.IEaccount && IEaccount.nick) || 'Spieler' }).catch(() => { }); };
+function onGift(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; IE.mafia.onGift(d.amt, d.nm); }
 O.rejoin = function () { try { if (room && room.reconnect) room.reconnect(); } catch (e) { } };
 O.leave = async function () { try { if (room) await room.leave(); } catch (e) { } location.reload(); };
 
@@ -95,7 +104,7 @@ function ensurePeer(p) {
   }
   r.pr = pr; r.guest = p.guest; r.seen = performance.now();
   const by = p.by || (typeof pr.uid === 'string' ? pr.uid : null);
-  if (by !== r.by || (pr.nm && pr.nm !== r.name)) { r.by = by; resolveNames(); }
+  if (by !== r.by || (pr.nm && pr.nm !== r.rawName) || (pr.mf || '') !== (r.mfSeen || '')) { r.by = by; r.rawName = pr.nm; r.mfSeen = pr.mf || ''; resolveNames(); }
   const skin = typeof pr.sk === 'string' && IE.skinById[pr.sk] && (!IE.skinById[pr.sk].admin || pr.adm) ? IE.skinById[pr.sk] : null;
   const lookKey = skin ? 's:' + skin.id : 'c:' + pr.c;
   if (r.char !== lookKey) {
@@ -127,11 +136,12 @@ function onPeers(ch) {
 }
 async function resolveNames() {
   const ids0 = [...O.peers.values()];
-  if (!user) { for (const r of ids0) if (r.pr && r.pr.nm && r.pr.nm !== r.name) { r.name = r.pr.nm.slice(0, 16); if (r.tag) G().scene.remove(r.tag); r.tag = nameTag(r.name); G().scene.add(r.tag); } return; }
+  const mfSuf = r => (r.pr && r.pr.mf ? ' «' + String(r.pr.mf).slice(0, 16) + '»' : '');
+  if (!user) { for (const r of ids0) { const nm = (r.pr && r.pr.nm ? r.pr.nm.slice(0, 16) : 'Spieler') + mfSuf(r); if (nm !== r.name) { r.name = nm; if (r.tag) G().scene.remove(r.tag); r.tag = nameTag(nm); G().scene.add(r.tag); } } return; }
   const ids = [...O.peers.values()].map(r => r.by).filter(Boolean); if (!ids.length) return;
   const ps = await user.profiles(ids);
   for (const r of O.peers.values()) {
-    const nm = (r.pr && r.pr.adm ? '★ ' : '') + ((r.pr && typeof r.pr.nm === 'string' && r.pr.nm.slice(0, 16)) || (r.by && ps[r.by] && ps[r.by].name) || 'Spieler');
+    const nm = (r.pr && r.pr.adm ? '★ ' : '') + ((r.pr && typeof r.pr.nm === 'string' && r.pr.nm.slice(0, 16)) || (r.by && ps[r.by] && ps[r.by].name) || 'Spieler') + mfSuf(r);
     if (nm !== r.name || !r.tagNamed) { r.name = nm; r.tagNamed = true; if (r.tag) { G().scene.remove(r.tag); } r.tag = nameTag(nm, r.by && ps[r.by] ? ps[r.by].color : null); G().scene.add(r.tag); }
   }
   updateBadge();
@@ -144,7 +154,8 @@ function sendPresence() {
   const g = G(), P = g.P, v = P.veh;
   const pr = { x: r2(P.pos.x), y: r2(P.pos.y), z: r2(P.pos.z), yaw: r2(P.yaw), c: g.S.char, hp: Math.round(P.health), dead: g.game.dead ? 1 : 0,
     sw: P.under ? 2 : P.swim ? 1 : 0, sk: g.S.skin || '', uid: O.myId || '', nm: (window.IEaccount && IEaccount.nick) || '', k: O.kills, d: O.deaths, pa: O.passive ? 1 : 0, w: g.S.cur,
-    str: g.streaming ? 1 : 0, csub: (g.S.channel && g.S.channel.subs) || 0 };
+    str: g.streaming ? 1 : 0, csub: (g.S.channel && g.S.channel.subs) || 0,
+    mf: g.S.mafia ? String(g.S.mafia.name).slice(0, 18) : '', mfl: g.S.mafia ? g.S.mafia.leader : '' };
   const ship = IE.vehicles.find(q => q.type === 'airship' && q.mine && !q.removeMe);
   pr.ship = ship ? { x: r2(ship.pos.x), y: r2(ship.pos.y), z: r2(ship.pos.z), yaw: r2(ship.yaw) } : null;
   pr.rd = P.ride || null; pr.pet = IE.myPetId ? IE.myPetId() : ''; pr.rc = IE.racePresence ? IE.racePresence() : null;

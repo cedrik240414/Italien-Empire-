@@ -140,7 +140,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-7]$/.test(e.code)) press('w' + e.code.slice(5));
   if (e.code === 'KeyB' && game.state === 'play' && !uiOpen() && IE.dropBomb) IE.dropBomb();
   if (e.code === 'KeyR' && game.state === 'play' && !uiOpen() && IE.fireMissile) IE.fireMissile(false);
-  if (e.code === 'KeyT' && game.state === 'play' && !uiOpen() && S.jetHoming && IE.fireMissile) IE.fireMissile(true);
+  if (e.code === 'KeyH' && game.state === 'play' && !uiOpen() && S.jetHoming && IE.fireMissile) IE.fireMissile(true);
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; const cs = { KeyE: 'E', Space: 'SPRUNG', ShiftLeft: 'RENNEN', ShiftRight: 'RENNEN', KeyQ: 'WAFFE' }[e.code]; if (cs) holdUp(cs); if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyE') IE.exitHold = null; });
@@ -472,7 +472,7 @@ function openUpgrades() {
   { const price = 4000000, owned = !!S.jetHoming, row = document.createElement('div'); row.className = 'row';
     row.innerHTML = '<div><div class="nm"></div><div class="st"></div></div><div class="acts"><button class="buy"></button></div>';
     row.querySelector('.nm').textContent = '🚀 Zielsuchende Jet-Raketen';
-    row.querySelector('.st').textContent = owned ? 'Gekauft – eigener Knopf ZIELRAKETE (Taste T); normale Raketen bleiben' : 'Extra-Knopf: Raketen verfolgen Gegner leicht · ausweichbar · einmalig';
+    row.querySelector('.st').textContent = owned ? 'Gekauft – eigener Knopf ZIELRAKETE (Taste H); normale Raketen bleiben' : 'Extra-Knopf: Raketen verfolgen Gegner leicht · ausweichbar · einmalig';
     const b = row.querySelector('button'); b.textContent = owned ? '✓ Gekauft' : 'Kaufen · ' + fmt(price); b.disabled = owned || S.money < price;
     b.onclick = () => { if (owned || S.money < price) return; S.money -= price; S.jetHoming = true; sfx('cash'); banner('🚀 Zielsuchende Raketen', 'Freigeschaltet', 'Deine Kampfjet-Raketen verfolgen jetzt Ziele', 4); saveGame(); openUpgrades(); };
     el.appendChild(row);
@@ -1762,7 +1762,7 @@ function drawMini() {
   for (const n of IE.npcs) if (!n.dead && (n.kind !== 'ped') && n.group.visible !== false) { const p = toScr(n.pos.x, n.pos.z); if (p) { g.fillStyle = n.kind === 'guard' ? '#48e07a' : n.kind === 'police' ? '#3a7bff' : '#ff3b30'; g.beginPath(); g.arc(p.x, p.y, 6, 0, 7); g.fill(); } }
   for (const v of IE.vehicles) if (!v.dead && (v.police || v.hostile)) { const p = toScr(v.pos.x, v.pos.z); if (p) { const on = (performance.now() / 250 | 0) % 2; g.fillStyle = v.police ? (on ? '#3a7bff' : '#ff3b30') : '#ff3b30'; g.fillRect(p.x - 6, p.y - 6, 12, 12); } }
   const mt = missionTarget(); if (mt) { const p = toScr(mt.x, mt.z, true); icon(g, p.x, p.y, mission.active ? 'target' : 'mission', 16); }
-  if (ONL()) for (const r of IEonline.peers.values()) { const p = toScr(r.pos.x, r.pos.z, true); g.fillStyle = r.pr && r.pr.pa ? '#9aa' : '#48e07a'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); g.stroke(); g.fill(); }
+  if (ONL()) { const myMf = S.mafia; for (const r of IEonline.peers.values()) { if (myMf && r.pr && r.pr.mf === myMf.name && r.pr.mfl === myMf.leader) continue; const p = toScr(r.pos.x, r.pos.z, true); g.fillStyle = r.pr && r.pr.pa ? '#9aa' : '#48e07a'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); g.stroke(); g.fill(); } }
   if (waypoint) { const p = toScr(waypoint.x, waypoint.z, true); icon(g, p.x, p.y, 'wp', 12); }
   g.restore();
   // Spielerpfeil
@@ -2010,7 +2010,7 @@ function updateHUD(dt) {
     } else if (P.veh.type === 'heli' && P.veh.rotor < 0.75) pr = 'Rotor läuft an …';
     else if (P.veh.type === 'plane' && P.veh.onGround && P.veh.speed < P.veh.def.minSpeed) pr = isTouch ? 'GAS + halten · ab ' + Math.round(P.veh.def.minSpeed * 3.6) + ' km/h Joystick hoch = abheben' : 'Leertaste = Gas · ab ' + Math.round(P.veh.def.minSpeed * 3.6) + ' km/h W = abheben';
     else if (P.veh.m.tank) pr = 'Kanone: Feuer · Turm folgt der Kamera';
-    else if (P.veh.def.armed) pr = isTouch ? ('Bordkanone: FEUER · RAKETE' + (S.jetHoming ? ' · ZIELRAKETE' : '') + ' · BOMBE · BOOST') : ('Bordkanone: Linksklick · Rakete: R' + (S.jetHoming ? ' · Zielrakete: T' : '') + ' · Bomben: B · Boost: X');
+    else if (P.veh.def.armed) pr = isTouch ? ('Bordkanone: FEUER · RAKETE' + (S.jetHoming ? ' · ZIELRAKETE' : '') + ' · BOMBE · BOOST') : ('Bordkanone: Linksklick · Rakete: R' + (S.jetHoming ? ' · Zielrakete: H' : '') + ' · Bomben: B · Boost: X');
   }
   pr = pr.replace('<b>F</b>', isTouch ? '<b>EIN/AUS</b>' : '<b>E</b>');
   $('prompt').hidden = !pr; if (pr) $('prompt').innerHTML = pr;
@@ -2224,7 +2224,7 @@ function openChat() { const inp = $('chatInput'); if (!inp) return; inp.style.di
 function closeChatInput() { const inp = $('chatInput'); if (inp) { inp.style.display = 'none'; inp.blur(); } }
 (function () {
   const inp = $('chatInput'); if (inp) inp.addEventListener('keydown', e => { e.stopPropagation();
-    if (e.code === 'Enter') { const t = inp.value.trim(); if (t) { IE.addChat(myChatName(), t, true); if (ONL() && IEonline.sendChat) IEonline.sendChat(t); } closeChatInput(); }
+    if (e.code === 'Enter') { const t = inp.value.trim(); if (t) { if (IE.mafiaChatMode && S.mafia && ONL() && IEonline.sendMafiaChat) { IE.addChat('🕴️ ' + myChatName(), t, true); IEonline.sendMafiaChat(t); } else { IE.addChat(myChatName(), t, true); if (ONL() && IEonline.sendChat) IEonline.sendChat(t); } } closeChatInput(); }
     else if (e.code === 'Escape') closeChatInput();
   });
   const cb = $('chatBtn'); if (cb) cb.addEventListener('click', () => { if (game.state === 'play') openChat(); });
