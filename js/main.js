@@ -1240,7 +1240,7 @@ function spawner(dt) {
       if (count(v => v.army && v.def.id === 'jeep') < 2) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'jeep', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.def = Object.assign({}, v.def, { speed: 48 }); } }
       if (count(v => v.army && v.m.tank) < 1) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'panzer', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.health = v.maxHealth = 5000; } }
       // Militär-Kampfjets greifen aus der Luft an
-      if (count(v => v.ai.jetAttack) < 2) { const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * 360, z = pp.z + Math.sin(a) * 360, jy = Math.max(0, IE.groundH(x, z)) + 95; const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
+      if (count(v => v.ai.jetAttack) < 2) { const flying = P.veh && P.veh.type === 'plane'; const rr = flying ? 950 : 360; const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * rr, z = pp.z + Math.sin(a) * rr, jy = flying ? Math.max(IE.groundH(x, z) + 60, pp.y + (Math.random() * 80 - 20)) : Math.max(0, IE.groundH(x, z)) + 95; const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
     }
   }
 }
