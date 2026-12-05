@@ -139,7 +139,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyE') IE.exitHold = performance.now();
   if (/^Digit[1-7]$/.test(e.code)) press('w' + e.code.slice(5));
   if (e.code === 'KeyB' && game.state === 'play' && !uiOpen() && IE.dropBomb) IE.dropBomb();
-  if (e.code === 'KeyR' && game.state === 'play' && !uiOpen() && IE.fireMissile) IE.fireMissile();
+  if (e.code === 'KeyR' && game.state === 'play' && !uiOpen() && IE.fireMissile) IE.fireMissile(false);
+  if (e.code === 'KeyT' && game.state === 'play' && !uiOpen() && S.jetHoming && IE.fireMissile) IE.fireMissile(true);
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; const cs = { KeyE: 'E', Space: 'SPRUNG', ShiftLeft: 'RENNEN', ShiftRight: 'RENNEN', KeyQ: 'WAFFE' }[e.code]; if (cs) holdUp(cs); if (e.code === 'KeyF' || e.code === 'Enter' || e.code === 'KeyE') IE.exitHold = null; });
@@ -171,7 +172,8 @@ function bindBtn(id, down, up) {
 }
 bindBtn('tDrift', () => inp.drift = true, () => inp.drift = false);
 bindBtn('tBomb', () => { if (IE.dropBomb) IE.dropBomb(); });
-bindBtn('tMissile', () => { if (IE.fireMissile) IE.fireMissile(); });
+bindBtn('tMissile', () => { if (IE.fireMissile) IE.fireMissile(false); });
+bindBtn('tHoming', () => { if (IE.fireMissile) IE.fireMissile(true); });
 bindBtn('tFire', () => inp.fire = true, () => inp.fire = false);
 bindBtn('tJump', () => { inp.jump = true; press('space'); cheatInput('SPRUNG'); }, () => inp.jump = false);
 bindBtn('tDown', () => inp.down = true, () => inp.down = false);
@@ -470,7 +472,7 @@ function openUpgrades() {
   { const price = 4000000, owned = !!S.jetHoming, row = document.createElement('div'); row.className = 'row';
     row.innerHTML = '<div><div class="nm"></div><div class="st"></div></div><div class="acts"><button class="buy"></button></div>';
     row.querySelector('.nm').textContent = '🚀 Zielsuchende Jet-Raketen';
-    row.querySelector('.st').textContent = owned ? 'Gekauft – deine Jet-Raketen (R) verfolgen Gegner leicht; ausweichbar' : 'Raketen verfolgen Gegner ein bisschen · ausweichbar · einmalig';
+    row.querySelector('.st').textContent = owned ? 'Gekauft – eigener Knopf ZIELRAKETE (Taste T); normale Raketen bleiben' : 'Extra-Knopf: Raketen verfolgen Gegner leicht · ausweichbar · einmalig';
     const b = row.querySelector('button'); b.textContent = owned ? '✓ Gekauft' : 'Kaufen · ' + fmt(price); b.disabled = owned || S.money < price;
     b.onclick = () => { if (owned || S.money < price) return; S.money -= price; S.jetHoming = true; sfx('cash'); banner('🚀 Zielsuchende Raketen', 'Freigeschaltet', 'Deine Kampfjet-Raketen verfolgen jetzt Ziele', 4); saveGame(); openUpgrades(); };
     el.appendChild(row);
@@ -2008,7 +2010,7 @@ function updateHUD(dt) {
     } else if (P.veh.type === 'heli' && P.veh.rotor < 0.75) pr = 'Rotor läuft an …';
     else if (P.veh.type === 'plane' && P.veh.onGround && P.veh.speed < P.veh.def.minSpeed) pr = isTouch ? 'GAS + halten · ab ' + Math.round(P.veh.def.minSpeed * 3.6) + ' km/h Joystick hoch = abheben' : 'Leertaste = Gas · ab ' + Math.round(P.veh.def.minSpeed * 3.6) + ' km/h W = abheben';
     else if (P.veh.m.tank) pr = 'Kanone: Feuer · Turm folgt der Kamera';
-    else if (P.veh.def.armed) pr = isTouch ? 'Bordkanone: FEUER · RAKETE · BOMBE · BOOST' : 'Bordkanone: Linksklick · Rakete: R · Bomben: B · Boost: X';
+    else if (P.veh.def.armed) pr = isTouch ? ('Bordkanone: FEUER · RAKETE' + (S.jetHoming ? ' · ZIELRAKETE' : '') + ' · BOMBE · BOOST') : ('Bordkanone: Linksklick · Rakete: R' + (S.jetHoming ? ' · Zielrakete: T' : '') + ' · Bomben: B · Boost: X');
   }
   pr = pr.replace('<b>F</b>', isTouch ? '<b>EIN/AUS</b>' : '<b>E</b>');
   $('prompt').hidden = !pr; if (pr) $('prompt').innerHTML = pr;
@@ -2026,6 +2028,7 @@ function updateHUD(dt) {
     $('tFire').style.display = (inH || (P.veh && P.veh.type === 'plane')) && !P.veh.def.armed ? 'none' : '';
     $('tBomb').style.display = P.veh && (inH || P.veh.type === 'plane') && P.veh.def.armed ? '' : 'none';
     $('tMissile').style.display = P.veh && P.veh.type === 'plane' && P.veh.def.armed ? '' : 'none';
+    $('tHoming').style.display = P.veh && P.veh.type === 'plane' && P.veh.def.armed && S.jetHoming ? '' : 'none';
     $('tBoost').style.display = P.veh && P.veh.type === 'plane' ? '' : 'none';
     $('tDrift').style.display = inC && !P.veh.m.tank ? '' : 'none';
   }

@@ -1881,9 +1881,10 @@ function updateBombs(dt) {
 // ================= RAKETEN (Kampfjet schießt nach vorne) =================
 const missiles = []; let missileCool = 0;
 const MISSILE_SPEED = 300; // schneller als der Jet (max ~190), aber nicht zu schnell
-IE.fireMissile = function () {
+IE.fireMissile = function (homing) {
   const g = G(), P = g.P, v = P.veh;
   if (!v || v.type !== 'plane' || !v.def.armed || v.dead) return;
+  if (homing && !g.S.jetHoming) return;
   if (v.onGround && v.speed < 10) { g.toast('Erst abheben', 1.5); return; }
   if (missileCool > 0) { g.toast('Rakete lädt …', 0.8); return; }
   missileCool = 1.1;
@@ -1897,9 +1898,9 @@ IE.fireMissile = function () {
     const off = { x: f.z * side * (v.m.L * 0.1), z: -f.x * side * (v.m.L * 0.1) };
     m.position.set(v.pos.x + off.x, v.pos.y, v.pos.z + off.z);
     m.rotation.order = 'YXZ'; m.rotation.set(v.pitch || 0, v.yaw, 0); g.scene.add(m);
-    missiles.push({ m, dir: dir.clone(), vel: v.speed, t: 0, start: m.position.clone(), homing: !!g.S.jetHoming });
+    missiles.push({ m, dir: dir.clone(), vel: v.speed, t: 0, start: m.position.clone(), homing: !!homing });
   }
-  g.sfx('shot', 0.8); g.toast(g.S.jetHoming ? '🚀 Zielsuchende Rakete abgefeuert!' : '🚀 Rakete abgefeuert!', 0.9);
+  g.sfx('shot', 0.8); g.toast(homing ? '🎯 Zielsuchende Rakete abgefeuert!' : '🚀 Rakete abgefeuert!', 0.9);
 };
 function updateMissiles(dt) {
   missileCool = Math.max(0, missileCool - dt);
