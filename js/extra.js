@@ -1897,16 +1897,26 @@ IE.fireMissile = function () {
     const off = { x: f.z * side * (v.m.L * 0.1), z: -f.x * side * (v.m.L * 0.1) };
     m.position.set(v.pos.x + off.x, v.pos.y, v.pos.z + off.z);
     m.rotation.order = 'YXZ'; m.rotation.set(v.pitch || 0, v.yaw, 0); g.scene.add(m);
-    missiles.push({ m, dir: dir.clone(), vel: v.speed, t: 0, start: m.position.clone() });
+    missiles.push({ m, dir: dir.clone(), vel: v.speed, t: 0, start: m.position.clone(), homing: !!g.S.jetHoming });
   }
-  g.sfx('shot', 0.8); g.toast('🚀 Rakete abgefeuert!', 0.9);
+  g.sfx('shot', 0.8); g.toast(g.S.jetHoming ? '🚀 Zielsuchende Rakete abgefeuert!' : '🚀 Rakete abgefeuert!', 0.9);
 };
 function updateMissiles(dt) {
   missileCool = Math.max(0, missileCool - dt);
   const g = G();
   for (let i = missiles.length - 1; i >= 0; i--) {
     const b = missiles[i]; b.t += dt; b.vel = Math.min(MISSILE_SPEED, b.vel + 260 * dt); // beschleunigt schnell auf Endgeschwindigkeit
-    const p = b.m.position; p.addScaledVector(b.dir, b.vel * dt);
+    const p = b.m.position;
+    // Zielsuchend: lenkt leicht zum nächsten Gegner (schwache Kurvenrate -> ausweichbar)
+    if (b.homing) {
+      let best = null, bd = 520;
+      for (const vv of IE.vehicles) { if (vv === g.P.veh || vv.dead || !(vv.police || vv.hostile || vv.army)) continue; const d = p.distanceTo(vv.pos); if (d < bd) { bd = d; best = vv.pos; } }
+      for (const n of IE.npcs) { if (n.dead || !(n.kind === 'police' || n.kind === 'soldier' || n.kind === 'enemy')) continue; const d = p.distanceTo(n.pos); if (d < bd) { bd = d; best = n.pos; } }
+      if (window.IEonline && IEonline.active && IEonline.peers) { for (const pr of IEonline.peers.values()) { if (!pr || !pr.pos) continue; const pp2 = new T.Vector3(pr.pos.x, pr.pos.y + 1, pr.pos.z); const d = p.distanceTo(pp2); if (d < bd) { bd = d; best = pp2; } } }
+      if (best) { const to = best.clone().setY(best.y + 1).sub(p).normalize(); b.dir.lerp(to, Math.min(1, dt * 1.7)).normalize(); }
+      b.m.rotation.order = 'YXZ'; b.m.rotation.y = Math.atan2(b.dir.x, b.dir.z); b.m.rotation.x = -Math.asin(Math.max(-1, Math.min(1, b.dir.y)));
+    }
+    p.addScaledVector(b.dir, b.vel * dt);
     // Rauchfahne
     if ((b.sm = (b.sm || 0) + dt) > 0.03) { b.sm = 0; const sm = new T.Mesh(new T.SphereGeometry(0.4 + Math.random() * 0.3, 6, 4), new T.MeshBasicMaterial({ color: Math.random() < 0.3 ? 0xffa040 : 0xdedede, transparent: true, opacity: 0.6, depthWrite: false })); sm.position.copy(p).addScaledVector(b.dir, -1.2); g.scene.add(sm); let a = 0; const iv = setInterval(() => { a += 0.08; sm.scale.setScalar(1 + a * 3); sm.material.opacity = 0.6 * (1 - a); if (a >= 1) { clearInterval(iv); g.scene.remove(sm); sm.geometry.dispose(); sm.material.dispose(); } }, 40); }
     // Treffer prüfen: Boden/Wasser, Fahrzeuge, entfernte Reichweite

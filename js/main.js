@@ -466,6 +466,15 @@ function openUpgrades() {
     b.onclick = () => { if (S.money < upCost(u)) return; S.money -= upCost(u); S.up = S.up || {}; S.up[u.id] = upLvl(u.id) + 1; if (u.id === 'leben') P.health = Math.min(maxHP(), P.health + 20); sfx('cash'); saveGame(); openUpgrades(); };
     el.appendChild(row);
   }
+  // Einmaliger Kauf: zielsuchende Jet-Raketen
+  { const price = 4000000, owned = !!S.jetHoming, row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<div><div class="nm"></div><div class="st"></div></div><div class="acts"><button class="buy"></button></div>';
+    row.querySelector('.nm').textContent = '🚀 Zielsuchende Jet-Raketen';
+    row.querySelector('.st').textContent = owned ? 'Gekauft – deine Jet-Raketen (R) verfolgen Gegner leicht; ausweichbar' : 'Raketen verfolgen Gegner ein bisschen · ausweichbar · einmalig';
+    const b = row.querySelector('button'); b.textContent = owned ? '✓ Gekauft' : 'Kaufen · ' + fmt(price); b.disabled = owned || S.money < price;
+    b.onclick = () => { if (owned || S.money < price) return; S.money -= price; S.jetHoming = true; sfx('cash'); banner('🚀 Zielsuchende Raketen', 'Freigeschaltet', 'Deine Kampfjet-Raketen verfolgen jetzt Ziele', 4); saveGame(); openUpgrades(); };
+    el.appendChild(row);
+  }
 }
 function addMoney(v, raw) { if (v > 0 && !raw) v = Math.round(v * moneyMult()); S.money += v; if (v > 0) { $('moneyG').textContent = '+ ' + fmt(v); $('moneyG').style.opacity = 1; gainT = 2; sfx('cash'); } }
 
@@ -1240,7 +1249,7 @@ function spawner(dt) {
       if (count(v => v.army && v.def.id === 'jeep') < 2) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'jeep', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.def = Object.assign({}, v.def, { speed: 48 }); } }
       if (count(v => v.army && v.m.tank) < 1) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'panzer', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.health = v.maxHealth = 5000; } }
       // Militär-Kampfjets greifen aus der Luft an
-      if (count(v => v.ai.jetAttack) < 2) { const flying = P.veh && P.veh.type === 'plane'; const rr = flying ? 950 : 360; const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * rr, z = pp.z + Math.sin(a) * rr, jy = flying ? Math.max(IE.groundH(x, z) + 60, pp.y + (Math.random() * 80 - 20)) : Math.max(0, IE.groundH(x, z)) + 95; const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
+      if (count(v => v.ai.jetAttack) < 2) { const flying = P.veh && P.veh.type === 'plane'; const rr = flying ? 600 : 360; const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * rr, z = pp.z + Math.sin(a) * rr, jy = flying ? Math.max(IE.groundH(x, z) + 60, pp.y + (Math.random() * 80 - 20)) : Math.max(0, IE.groundH(x, z)) + 95; const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
     }
   }
 }
@@ -1271,8 +1280,9 @@ function policeUpdate(dt) {
   if (P.interior) near = false;
   if (near) game.seenT = 0; else game.seenT += dt;
   $('stars').classList.toggle('flash', !near);
-  // Hast du den Sichtkontakt kurz abgebrochen, drehen weit entfernte Jets/Helis ab -> Entkommen wird möglich
-  if (!near && game.seenT > 5) { for (const v of IE.vehicles) if (v.police && v.ai && (v.ai.jetAttack || v.ai.heliPursue) && v.pos.distanceTo(P.pos) > 210) v.removeMe = true; }
+  // Zu Fuß/im Auto: hast du den Sichtkontakt kurz abgebrochen, drehen weit entfernte Jets/Helis ab.
+  // Beim Fliegen NICHT – in der Luft muss man die Militärjets wirklich abschütteln.
+  if (!near && game.seenT > 5 && !(P.veh && P.veh.type === 'plane')) { for (const v of IE.vehicles) if (v.police && v.ai && (v.ai.jetAttack || v.ai.heliPursue) && v.pos.distanceTo(P.pos) > 210) v.removeMe = true; }
   // Bei 5 Sternen ist es richtig schwer zu entkommen (lange unentdeckt bleiben)
   const loseT = game.wanted >= 5 ? 34 : game.wanted >= 4 ? 24 : 9 + game.wanted * 2.5;
   if (game.seenT > loseT) {
