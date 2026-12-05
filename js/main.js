@@ -1266,13 +1266,15 @@ function jetAttackUpdate(v, dt) {
 function policeUpdate(dt) {
   if (game.wanted <= 0) return;
   let near = false;
-  for (const v of IE.vehicles) if (v.police && !v.dead && v.pos.distanceTo(P.pos) < (v.ai && v.ai.jetAttack ? 340 : v.ai && v.ai.heliPursue ? 140 : 75)) near = true;
+  for (const v of IE.vehicles) if (v.police && !v.dead && v.pos.distanceTo(P.pos) < (v.ai && v.ai.jetAttack ? 185 : v.ai && v.ai.heliPursue ? 115 : 72)) near = true;
   for (const n of IE.npcs) if ((n.kind === 'police' || (n.kind === 'soldier' && n.alert)) && !n.dead && n.pos.distanceTo(P.pos) < 75) near = true;
   if (P.interior) near = false;
   if (near) game.seenT = 0; else game.seenT += dt;
   $('stars').classList.toggle('flash', !near);
+  // Hast du den Sichtkontakt kurz abgebrochen, drehen weit entfernte Jets/Helis ab -> Entkommen wird möglich
+  if (!near && game.seenT > 5) { for (const v of IE.vehicles) if (v.police && v.ai && (v.ai.jetAttack || v.ai.heliPursue) && v.pos.distanceTo(P.pos) > 210) v.removeMe = true; }
   // Bei 5 Sternen ist es richtig schwer zu entkommen (lange unentdeckt bleiben)
-  const loseT = game.wanted >= 5 ? 48 : game.wanted >= 4 ? 30 : 9 + game.wanted * 2.5;
+  const loseT = game.wanted >= 5 ? 34 : game.wanted >= 4 ? 24 : 9 + game.wanted * 2.5;
   if (game.seenT > loseT) {
     game.wanted = 0; game.seenT = 0; toast('Du hast die Polizei abgehängt');
     for (const v of IE.vehicles) if (v.police && v.ai) v.removeMe = v.pos.distanceTo(P.pos) > 60 || !!v.ai.heliPursue || !!v.ai.jetAttack;
