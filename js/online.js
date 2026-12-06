@@ -42,6 +42,7 @@ O.join = async function (isPublic, code, title) {
   room.onConnection(c => { O.connected = c; updateBadge(); });
   room.on('admin', msg => { const d = msg.data || {}; if (msg.adm && d.moon !== undefined && window.IEaccount && IEaccount.setMoon) IEaccount.setMoon(d.moon !== 0); if (msg.adm && window.IEaccount && d.kick && d.kick === IEaccount.slug && IEaccount.onBanned) IEaccount.onBanned(); if (msg.adm && d.banMafia && IE.mafia && IE.mafia.onBan) IE.mafia.onBan(d.banMafia); });
   await loadStats(); dirty = true; flushStats();
+  try { await O.loadMafiaBans(); } catch (e) { }
   updateBadge();
 };
 O.raceEmit = function (d) { if (room) room.emit('job', { race: d }).catch(() => { }); };
@@ -62,7 +63,7 @@ O.freeNearbyJailed = function () {
 };
 O.adminMoon = function (open) { if (room) room.emit('admin', { moon: open === false ? 0 : 1 }).catch(() => { }); };
 O.adminKick = function (slug) { if (room) room.emit('admin', { kick: slug }).catch(() => { }); };
-O.adminBanMafia = function (name) { if (room) room.emit('admin', { banMafia: String(name || '').slice(0, 18) }).catch(() => { }); };
+O.adminBanMafia = function (name) { name = String(name || '').slice(0, 18); if (room) room.emit('admin', { banMafia: name }).catch(() => { }); if (O.persistMafiaBan) O.persistMafiaBan(name); };
 // ---------- Mafia: Einladen/Kicken, eigener Chat, Geld schenken ----------
 O.sendMafia = function (peer, data) { if (room && peer) room.emit('mafia', Object.assign({ to: peer }, data)).catch(() => { }); };
 function onMafia(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; if (d.type === 'invite') IE.mafia.onInvite(d); else if (d.type === 'kick') IE.mafia.onKick(d); }
@@ -319,11 +320,33 @@ function saveStats() {
 }
 async function flushStats() {
   if (saving || !dirty) return; saving = true; dirty = false;
-  try { await db.collection('leaderboard').doc(O.myId).set({ kills: O.kills, deaths: O.deaths, jobs: O.jobs, money: Math.round(O.active ? G().S.money : (O.boardMoney || 0)), nick: ((window.IEaccount && IEaccount.nick) || '').slice(0, 16), updated: Date.now() }); }
+  const S = G() && G().S;
+  try { await db.collection('leaderboard').doc(O.myId).set({ kills: O.kills, deaths: O.deaths, jobs: O.jobs, money: Math.round(O.active ? G().S.money : (O.boardMoney || 0)), nick: ((window.IEaccount && IEaccount.nick) || '').slice(0, 16), mafia: (S && S.mafia && String(S.mafia.name).slice(0, 18)) || '', mafiaLeader: (S && S.mafia && S.mafia.leader) || '', updated: Date.now() }); }
   catch (e) { if (e && e.code === 'permission_denied') G().toast('Rangliste: nur Mitwirkende können Punkte speichern', 3); }
   saving = false; if (dirty) saveStats();
 }
 O.flushStats = flushStats;
+// Mafia-Änderung sofort in der Datenbank eintragen (damit Admins alle Mafias sehen)
+O.noteMafia = function () { if (!db || !O.myId) return; dirty = true; flushStats(); };
+// Alle Mafias, die es gibt (aus der Datenbank, auch von Offline-Spielern)
+O.listMafias = async function () {
+  if (!db) return [];
+  try {
+    const snap = await db.collection('leaderboard').orderBy('updated', 'desc').limit(400).get();
+    const map = new Map();
+    snap.docs.forEach(d => { const v = d.data(); const nm = v && v.mafia; if (!nm) return; const e = map.get(nm) || { name: nm, leader: v.mafiaLeader || '', count: 0 }; e.count++; if (v.mafiaLeader && !e.leader) e.leader = v.mafiaLeader; map.set(nm, e); });
+    return [...map.values()];
+  } catch (e) { return []; }
+};
+// Mafia-Banns dauerhaft speichern/laden (Best-effort; nur Datenbank-Admins können schreiben)
+O.loadMafiaBans = async function () {
+  if (!db || !IE.mafia || !IE.mafia.onBan) return;
+  try { const s = await db.collection('admin').doc('mafiaBans').get(); if (s.exists) { const names = (s.data() && s.data().names) || []; for (const n of names) IE.mafia.onBan(n); } } catch (e) { }
+};
+O.persistMafiaBan = async function (name) {
+  if (!db) return; name = String(name || '').slice(0, 18); if (!name) return;
+  try { const s = await db.collection('admin').doc('mafiaBans').get(); const names = (s.exists && s.data() && s.data().names) || []; if (!names.includes(name)) names.push(name); await db.collection('admin').doc('mafiaBans').set({ names: names.slice(-200), updated: Date.now() }); } catch (e) { }
+};
 // Nach der Anmeldung in der Rangliste eintragen (auch ohne Online-Spiel)
 O.touchBoard = async function () {
   await O.init(); if (user) { try { O.myId = await user.id(); } catch (e) { } } if (!db || !O.myId) return;

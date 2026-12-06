@@ -19,7 +19,7 @@
   M.name = () => { const m = M.get(); return m ? m.name : ''; };
   M.mySlug = () => (AC() && AC().slug) || '';
   M.isLeader = () => { const m = M.get(); return !!(m && AC() && m.leader === AC().slug); };
-  function save() { const g = G(); if (g && g.saveGame) { try { g.saveGame(true); } catch (e) {} } }
+  function save() { const g = G(); if (g && g.saveGame) { try { g.saveGame(true); } catch (e) {} } if (ONL() && O().noteMafia) { try { O().noteMafia(); } catch (e) {} } }
   function toast(t, s) { const g = G(); if (g && g.toast) g.toast(t, s || 2.6); }
   function fmt(v) { const g = G(); return g && g.fmt ? g.fmt(v) : '€ ' + Math.round(v); }
 
@@ -162,19 +162,22 @@
     IE.xModal('mafia', '💸 Geld schicken', rows, 'Das Geld wird dir sofort abgezogen und dem Spieler gutgeschrieben.');
   }
 
-  // ---------- Admin: alle Mafias ansehen & einzeln bannen ----------
-  function openAdminMafias() {
+  // ---------- Admin: ALLE Mafias ansehen & einzeln bannen ----------
+  async function openAdminMafias() {
+    IE.xModal('mafia', '🚫 Mafias verwalten', [{ name: 'Lade alle Mafias …' }], '');
+    const map = new Map();                                   // name -> { name, leader, count }
+    const mine = M.get(); if (mine) map.set(mine.name, { name: mine.name, leader: mine.leader, count: 1 });
+    for (const p of onlinePeers()) if (p.mf) { const e = map.get(p.mf); if (e) { e.count = Math.max(e.count, 1); if (p.mfl && !e.leader) e.leader = p.mfl; } else map.set(p.mf, { name: p.mf, leader: p.mfl || '', count: 1 }); }
+    // persistente Liste aus der Datenbank (auch Offline-Mafias)
+    if (ONL() && O().listMafias) { try { const arr = await O().listMafias(); for (const e of arr) { const cur = map.get(e.name); if (cur) { cur.count = Math.max(cur.count, e.count); if (e.leader && !cur.leader) cur.leader = e.leader; } else map.set(e.name, { name: e.name, leader: e.leader || '', count: e.count }); } } catch (e) {} }
+    const list = [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
     const rows = [{ name: '‹ Zurück zum Mafia-Menü', btns: [{ label: 'Zurück', fn: M.openMenu }] }];
-    const set = new Map();                                   // name -> { name, count }
-    const mine = M.get(); if (mine) set.set(mine.name, { name: mine.name, count: 1 });
-    for (const p of onlinePeers()) if (p.mf) { const e = set.get(p.mf) || { name: p.mf, count: 0 }; e.count++; set.set(p.mf, e); }
-    const list = [...set.values()].sort((a, b) => b.count - a.count);
-    if (!list.length) rows.push({ name: 'Keine Mafias gefunden', stat: 'Gerade ist keine Mafia online.' });
+    if (!list.length) rows.push({ name: 'Keine Mafias gefunden', stat: 'Es wurde noch keine Mafia gegründet.' });
     for (const e of list) { const banned = bannedNames.has(e.name.toLowerCase());
-      rows.push({ name: '🕴️ ' + e.name, stat: e.count + ' Mitglied(er) online' + (banned ? ' · 🚫 GEBANNT' : ''), btns: [
+      rows.push({ name: '🕴️ ' + e.name, stat: e.count + ' Mitglied(er)' + (banned ? ' · 🚫 GEBANNT' : ''), btns: [
         { label: banned ? 'Gebannt' : 'Bannen', off: banned, fn: () => { if (ONL() && O().adminBanMafia) O().adminBanMafia(e.name); M.onBan(e.name); toast('🚫 Mafia „' + e.name + '" gebannt – sie existiert nicht mehr', 3.5); openAdminMafias(); } }] });
     }
-    IE.xModal('mafia', '🚫 Mafias verwalten', rows, 'Du siehst alle Mafias, die gerade online sind. Beim Bannen löst sich die Mafia bei allen Mitgliedern sofort auf.');
+    IE.xModal('mafia', '🚫 Mafias verwalten', rows, 'Alle Mafias, die es gibt (auch von Offline-Spielern). Beim Bannen löst sich die Mafia bei allen Mitgliedern auf.');
   }
 
   // ---------- Mafia-Häuser über die ganze Karte ----------
@@ -283,5 +286,7 @@
   (function wire() {
     const b = document.getElementById('pMafia');
     if (b) b.addEventListener('click', () => { if (G() && G().game.state === 'play') M.openMenu(); });
+    const bd = document.getElementById('pBoard');
+    if (bd) bd.addEventListener('click', () => { const g = G(); if (g && window.IEonline && IEonline.openBoard) { g.closeModals(); IEonline.openBoard(); } });
   })();
 })();
