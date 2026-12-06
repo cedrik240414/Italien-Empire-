@@ -1251,7 +1251,8 @@ function spawner(dt) {
       if (count(v => v.army && v.def.id === 'jeep') < 2) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'jeep', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.def = Object.assign({}, v.def, { speed: 48 }); } }
       if (count(v => v.army && v.m.tank) < 1) { const q = landSpot(); if (q) { const v = IE.spawnCar(scene, 'panzer', q.x, q.z, Math.atan2(pp.x - q.x, pp.z - q.z), { ai: { pursue: true } }); v.army = true; v.police = true; v.driver = 'npc'; v.health = v.maxHealth = 5000; } }
       // Militär-Kampfjets greifen aus der Luft an
-      if (count(v => v.ai.jetAttack) < 2) { const flying = P.veh && P.veh.type === 'plane'; const rr = flying ? 600 : 360; const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * rr, z = pp.z + Math.sin(a) * rr, jy = flying ? Math.max(IE.groundH(x, z) + 60, pp.y + (Math.random() * 80 - 20)) : Math.max(0, IE.groundH(x, z)) + 95; const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
+      // Militär-Kampfjets kommen NUR, wenn man selbst mit einem Flugzeug in der Luft ist
+      if ((P.veh && P.veh.type === 'plane') && count(v => v.ai.jetAttack) < 2) { const rr = 600; const a = Math.random() * 6.28, x = pp.x + Math.cos(a) * rr, z = pp.z + Math.sin(a) * rr, jy = Math.max(IE.groundH(x, z) + 60, pp.y + (Math.random() * 80 - 20)); const v = IE.spawnPlane(scene, 'caccia', x, z, Math.atan2(pp.x - x, pp.z - z), jy); v.police = true; v.army = true; v.driver = 'npc'; v.ai = { jetAttack: true, shootT: 2 + Math.random() * 2 }; v.onGround = false; v.speed = 90; }
     }
   }
 }
@@ -1266,7 +1267,7 @@ function jetAttackUpdate(v, dt) {
   v.roll = clamp(-dyaw * 1.6, -0.9, 0.9); v.pitch = 0;
   v.group.position.copy(v.pos); v.group.rotation.order = 'YXZ'; v.group.rotation.set(0, v.yaw, v.roll);
   v.ai.shootT = (v.ai.shootT || 3) - dt;
-  if (v.ai.shootT <= 0 && dh < 170 && !game.dead && !P.interior && !IE.onMoon) {
+  if (v.ai.shootT <= 0 && dh < 170 && !game.dead && !P.interior && !IE.onMoon && P.veh && P.veh.type === 'plane') {
     v.ai.shootT = 2.4 + Math.random() * 1.6;
     const hit = Math.random() < 0.45;
     const land = hit ? new T.Vector3(tgt.x, Math.max(0, IE.groundH(tgt.x, tgt.z)), tgt.z) : new T.Vector3(tgt.x + (Math.random() * 20 - 10), Math.max(0, IE.groundH(tgt.x, tgt.z)), tgt.z + (Math.random() * 20 - 10));
@@ -1285,6 +1286,8 @@ function policeUpdate(dt) {
   // Zu Fuß/im Auto: hast du den Sichtkontakt kurz abgebrochen, drehen weit entfernte Jets/Helis ab.
   // Beim Fliegen NICHT – in der Luft muss man die Militärjets wirklich abschütteln.
   if (!near && game.seenT > 5 && !(P.veh && P.veh.type === 'plane')) { for (const v of IE.vehicles) if (v.police && v.ai && (v.ai.jetAttack || v.ai.heliPursue) && v.pos.distanceTo(P.pos) > 210) v.removeMe = true; }
+  // Militärjets gehören zum Luftkampf: bist du nicht (mehr) im Flugzeug, drehen sie ab.
+  if (!(P.veh && P.veh.type === 'plane')) { for (const v of IE.vehicles) if (v.police && v.ai && v.ai.jetAttack && v.pos.distanceTo(P.pos) > 150) v.removeMe = true; }
   // Bei 5 Sternen ist es richtig schwer zu entkommen (lange unentdeckt bleiben)
   const loseT = game.wanted >= 5 ? 34 : game.wanted >= 4 ? 24 : 9 + game.wanted * 2.5;
   if (game.seenT > loseT) {
@@ -1893,7 +1896,7 @@ $('optReset').addEventListener('click', () => {
 const tmpV = new T.Vector3();
 function updateCamera(dt) {
   const sens = 0.0026 * opts.sens * (inp.aim && (IE.weaponById[S.cur] || {}).scope ? 0.3 : 1);
-  if (!uiOpen()) { cam.yaw -= inp.lookX * sens; cam.pitch = clamp(cam.pitch + inp.lookY * sens, opts.fp ? -1.3 : -0.6, opts.fp ? 1.3 : 1.25); }
+  if (!uiOpen()) { cam.yaw -= inp.lookX * sens; cam.pitch = clamp(cam.pitch + inp.lookY * sens, opts.fp ? -1.3 : -1.15, opts.fp ? 1.3 : 1.25); }
   inp.lookX = inp.lookY = 0;
   if (game.spectate && game.spectate.pos) {
     const st = game.spectate.pos, ff = IE.fwd(cam.yaw), cpc = Math.cos(cam.pitch), spc = Math.sin(cam.pitch), dd = 8;
