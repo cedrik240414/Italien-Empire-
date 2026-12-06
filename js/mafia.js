@@ -65,8 +65,39 @@
   };
   M.onChat = function (name, text, mf) {
     const S = G().S; if (!S.mafia || !mf || mf !== S.mafia.name) return;   // nur die eigene Mafia hört mit
-    if (IE.addChat) IE.addChat('🕴️ ' + String(name || 'Mafia').slice(0, 16), String(text).slice(0, 120));
+    pushChat(String(name || 'Mafia').slice(0, 16), String(text).slice(0, 120), false);
   };
+
+  // ---------- Eigener Mafia-Chat (Verlauf im Menü) ----------
+  const chatBuf = [];                       // { name, text, self }
+  function pushChat(name, text, self) {
+    chatBuf.push({ name: name, text: text, self: !!self }); while (chatBuf.length > 40) chatBuf.shift();
+    if (IE.addChat) IE.addChat('🕴️ ' + name, text, self);     // auch im HUD-Chat zeigen
+    const log = document.getElementById('mfChatLog'); if (log) { renderChatInto(log); log.scrollTop = log.scrollHeight; }
+  }
+  function renderChatInto(log) {
+    log.innerHTML = '';
+    if (!chatBuf.length) { const e = document.createElement('div'); e.style.cssText = 'color:var(--muted)'; e.textContent = 'Noch keine Nachrichten. Schreib die erste!'; log.appendChild(e); return; }
+    for (const c of chatBuf) { const d = document.createElement('div'); const b = document.createElement('b'); b.style.color = c.self ? '#f2c230' : '#7fd0ff'; b.textContent = c.name + ': '; d.appendChild(b); d.appendChild(document.createTextNode(c.text)); log.appendChild(d); }
+  }
+  function myName() { const g = G(); return (AC() && AC().nick) || (g && g.S && g.S.char && IE.chars && IE.chars[g.S.char] && IE.chars[g.S.char].name) || 'Du'; }
+  function openChat() {
+    const m = M.get(); if (!m) { M.openMenu(); return; }
+    IE.xModal('mafia', '💬 ' + m.name + ' · Chat', [{ name: '‹ Zurück zum Mafia-Menü', btns: [{ label: 'Zurück', fn: M.openMenu }] }],
+      ONL() ? 'Nur Mitglieder deiner Mafia lesen diesen Chat mit.' : 'Spiel online, damit deine Mafia mitliest.');
+    const box = document.getElementById('xRows'); if (!box) return;
+    const wrap = document.createElement('div'); wrap.style.cssText = 'padding:12px 22px 4px';
+    const log = document.createElement('div'); log.id = 'mfChatLog'; log.style.cssText = 'height:230px;overflow-y:auto;background:rgba(0,0,0,0.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:15px;font-family:var(--f-hud)';
+    renderChatInto(log);
+    const inRow = document.createElement('div'); inRow.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+    const inp = document.createElement('input'); inp.id = 'mfChatIn'; inp.maxLength = 120; inp.placeholder = 'Nachricht an die Mafia …';
+    inp.style.cssText = 'flex:1;font-family:var(--f-hud);font-size:15px;padding:9px 12px;border-radius:8px;border:2px solid #c8372d;background:rgba(10,14,20,0.92);color:#fff;outline:none;-webkit-user-select:text;user-select:text';
+    const btn = document.createElement('button'); btn.className = 'buy'; btn.textContent = 'Senden'; btn.style.cssText = 'border:1px solid var(--gold);background:var(--gold);color:var(--ink);font-size:17px;font-weight:600;padding:7px 16px';
+    const send = () => { const t = inp.value.trim(); if (!t) return; pushChat(myName(), t.slice(0, 120), true); if (ONL() && O().sendMafiaChat) O().sendMafiaChat(t); inp.value = ''; inp.focus(); };
+    btn.onclick = send; inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); send(); } });
+    inRow.appendChild(inp); inRow.appendChild(btn); wrap.appendChild(log); wrap.appendChild(inRow); box.appendChild(wrap);
+    log.scrollTop = log.scrollHeight; setTimeout(() => inp.focus(), 0);
+  }
 
   function showInvite(d) {
     if (!IE.xModal) { if (confirm('Einladung zur Mafia „' + d.name + '" annehmen?')) acceptInvite(); else pendingInvite = null; return; }
@@ -93,8 +124,9 @@
     } else {
       const leader = M.isLeader();
       rows.push({ name: '🕴️ ' + m.name, stat: 'Boss: ' + (m.leaderName || '—') + (leader ? ' (du)' : '') });
-      rows.push({ name: '💬 Mafia-Chat', stat: IE.mafiaChatMode ? 'AN – deine Chat-Nachrichten gehen nur an die Mafia' : 'Aus – dein Chat geht an alle in der Lobby', btns: [
-        { label: IE.mafiaChatMode ? 'Ausschalten' : 'Einschalten', fn: () => { IE.mafiaChatMode = !IE.mafiaChatMode; M.openMenu(); } }] });
+      rows.push({ name: '💬 Mafia-Chat', stat: 'Eigener Chat nur für deine Mafia · Schnell-Chat mit Taste T: ' + (IE.mafiaChatMode ? 'AN' : 'Aus'), btns: [
+        { label: 'Chat öffnen', buy: true, fn: openChat },
+        { label: IE.mafiaChatMode ? 'Taste T: AN' : 'Taste T: Aus', fn: () => { IE.mafiaChatMode = !IE.mafiaChatMode; M.openMenu(); } }] });
       if (leader) {
         const peers = onlinePeers();
         const others = peers.filter(p => !(p.mf === m.name && p.mfl === m.leader));
@@ -110,8 +142,8 @@
       if (S.mafiaHQ) rows.push({ name: '🏠 Hauptquartier', stat: 'Du besitzt ein Mafia-HQ auf der Karte (grüne Fahne).' });
       rows.push({ name: 'Mafia verlassen', stat: leader ? 'Du gibst deine Mitgliedschaft auf' : 'Du verlässt die Mafia', btns: [{ label: 'Verlassen', fn: M.leave }] });
     }
-    if (AC() && AC().admin) rows.push({ name: '🚫 Admin: Mafia bannen', stat: 'Bannt eine Mafia bei allen Online-Spielern', btns: [
-      { label: 'Mafia bannen', fn: () => { const nm = prompt('Name der zu bannenden Mafia:'); if (nm) { if (ONL() && O().adminBanMafia) O().adminBanMafia(nm); M.onBan(nm); toast('Mafia „' + nm + '" gebannt', 3); M.openMenu(); } } }] });
+    if (AC() && AC().admin) rows.push({ name: '🚫 Admin: Mafias verwalten', stat: 'Alle Mafias ansehen und einzeln bannen', btns: [
+      { label: 'Mafias anzeigen', fn: openAdminMafias }] });
     rows.push({ name: '💸 Geld schicken', stat: 'Schick einem Online-Spieler Geld', btns: [{ label: 'Spieler wählen', fn: openGift }] });
     IE.xModal('mafia', '🕴️ Mafia', rows, 'Mitglieder sehen sich nicht auf der Karte und haben einen eigenen Chat. Dein Mafia-Name steht neben deinem Namen. Überall auf der Karte gibt es Mafia-Häuser zum Kaufen (nur eins als HQ).');
   };
@@ -128,6 +160,21 @@
         g.S.money -= a; save(); O().sendGift(p.peer, a); toast('💸 ' + fmt(a) + ' an ' + p.name + ' geschickt', 3.5); openGift();
       } }] });
     IE.xModal('mafia', '💸 Geld schicken', rows, 'Das Geld wird dir sofort abgezogen und dem Spieler gutgeschrieben.');
+  }
+
+  // ---------- Admin: alle Mafias ansehen & einzeln bannen ----------
+  function openAdminMafias() {
+    const rows = [{ name: '‹ Zurück zum Mafia-Menü', btns: [{ label: 'Zurück', fn: M.openMenu }] }];
+    const set = new Map();                                   // name -> { name, count }
+    const mine = M.get(); if (mine) set.set(mine.name, { name: mine.name, count: 1 });
+    for (const p of onlinePeers()) if (p.mf) { const e = set.get(p.mf) || { name: p.mf, count: 0 }; e.count++; set.set(p.mf, e); }
+    const list = [...set.values()].sort((a, b) => b.count - a.count);
+    if (!list.length) rows.push({ name: 'Keine Mafias gefunden', stat: 'Gerade ist keine Mafia online.' });
+    for (const e of list) { const banned = bannedNames.has(e.name.toLowerCase());
+      rows.push({ name: '🕴️ ' + e.name, stat: e.count + ' Mitglied(er) online' + (banned ? ' · 🚫 GEBANNT' : ''), btns: [
+        { label: banned ? 'Gebannt' : 'Bannen', off: banned, fn: () => { if (ONL() && O().adminBanMafia) O().adminBanMafia(e.name); M.onBan(e.name); toast('🚫 Mafia „' + e.name + '" gebannt – sie existiert nicht mehr', 3.5); openAdminMafias(); } }] });
+    }
+    IE.xModal('mafia', '🚫 Mafias verwalten', rows, 'Du siehst alle Mafias, die gerade online sind. Beim Bannen löst sich die Mafia bei allen Mitgliedern sofort auf.');
   }
 
   // ---------- Mafia-Häuser über die ganze Karte ----------
@@ -197,6 +244,14 @@
   // ---------- Welt & Interaktion einhängen ----------
   const _bw = IE.buildWorld;
   IE.buildWorld = function (scene) { if (_bw) _bw(scene); try { buildHouses(scene); } catch (e) { console.error('Mafia-Häuser', e); } };
+
+  // HQ auf der Karte zeigen (wie ein eigenes Geschäft)
+  const _poi = IE.mapPOIs;
+  IE.mapPOIs = function () {
+    const out = _poi ? _poi.call(this) : [];
+    try { const S = G() && G().S; if (S && S.mafiaHQ) { const h = HQS.find(q => q.id === S.mafiaHQ); if (h) out.push({ x: h.x, z: h.z, kind: 'mafiaHQ', label: 'Mafia-HQ' }); } } catch (e) {}
+    return out;
+  };
 
   const _ep = IE.extraPrompt, _ea = IE.extraAct;
   IE.extraPrompt = function () {
