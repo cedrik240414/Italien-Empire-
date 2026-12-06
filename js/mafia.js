@@ -23,6 +23,21 @@
   function toast(t, s) { const g = G(); if (g && g.toast) g.toast(t, s || 2.6); }
   function fmt(v) { const g = G(); return g && g.fmt ? g.fmt(v) : '€ ' + Math.round(v); }
 
+  // ---------- Namensfilter: Beleidigungen / nicht jugendfreie Namen ----------
+  const BAD = ['fuck', 'fuk', 'fck', 'fick', 'ficker', 'shit', 'scheisse', 'scheiss', 'bitch', 'cunt', 'fotze', 'pussy',
+    'penis', 'schwanz', 'vagina', 'titten', 'cock', 'whore', 'hure', 'hurensohn', 'nutte', 'slut', 'schlampe',
+    'arschloch', 'arsch', 'asshole', 'wichser', 'wichs', 'wixer', 'wix', 'bastard', 'nazi', 'hitler', 'rape',
+    'porno', 'porn', 'sex', 'nudes', 'nigger', 'nigga', 'neger', 'faggot', 'schwuchtel', 'retard', 'spasti',
+    'mongo', 'behindert', 'kanake', 'kacke', 'pisse', 'judensau', 'cum', 'blowjob'];
+  function normName(s) {
+    return String(s || '').toLowerCase()
+      .replace(/@/g, 'a').replace(/\$/g, 's').replace(/!/g, 'i')
+      .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b')
+      .replace(/[^a-z]/g, '');
+  }
+  function isBadName(name) { const n = normName(name); if (!n) return false; for (const w of BAD) if (n.indexOf(w) !== -1) return true; return false; }
+  IE.mafia_isBadName = isBadName;      // damit online.js es ggf. nutzen kann
+
   function onlinePeers() {
     if (!ONL() || !O().peers) return [];
     const out = [];
@@ -34,6 +49,7 @@
   M.create = function (name) {
     const g = G(), S = g.S; name = String(name || '').trim().slice(0, 18);
     if (!name) return;
+    if (isBadName(name)) { toast('Dieser Name kann nicht verwendet werden', 3.5); return; }
     if (bannedNames.has(name.toLowerCase())) { toast('🚫 Diese Mafia wurde von einem Admin gebannt', 3.5); return; }
     if (!M.mySlug()) { toast('Melde dich zuerst an, um eine Mafia zu gründen', 3.5); return; }
     S.mafia = { name: name, leader: M.mySlug(), leaderName: (AC() && AC().nick) || 'Boss' };
@@ -48,7 +64,7 @@
   let pendingInvite = null;
   M.onInvite = function (d) {
     const S = G().S; if (S.mafia) return;                  // schon in einer Mafia
-    if (bannedNames.has(String(d.name || '').toLowerCase())) return;
+    if (bannedNames.has(String(d.name || '').toLowerCase()) || isBadName(d.name)) return;
     pendingInvite = d; showInvite(d);
   };
   M.onKick = function (d) {

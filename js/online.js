@@ -137,7 +137,7 @@ function onPeers(ch) {
 }
 async function resolveNames() {
   const ids0 = [...O.peers.values()];
-  const mfSuf = r => (r.pr && r.pr.mf ? ' «' + String(r.pr.mf).slice(0, 16) + '»' : '');
+  const mfSuf = r => (r.pr && r.pr.mf && !(IE.mafia_isBadName && IE.mafia_isBadName(r.pr.mf)) ? ' «' + String(r.pr.mf).slice(0, 16) + '»' : '');
   if (!user) { for (const r of ids0) { const nm = (r.pr && r.pr.nm ? r.pr.nm.slice(0, 16) : 'Spieler') + mfSuf(r); if (nm !== r.name) { r.name = nm; if (r.tag) G().scene.remove(r.tag); r.tag = nameTag(nm); G().scene.add(r.tag); } } return; }
   const ids = [...O.peers.values()].map(r => r.by).filter(Boolean); if (!ids.length) return;
   const ps = await user.profiles(ids);
