@@ -53,7 +53,7 @@ O.nearCarPeer = function (pos) {
 };
 function onFree(msg) { if (msg && msg.to === O.mePeer && G().P.jailed && IE.releaseJailRemote) IE.releaseJailRemote(); }
 function onChat(msg) { const d = msg.data || {}; if (!d.t || msg.peer === O.mePeer) return; if (IE.addChat) IE.addChat((d.nm || 'Spieler').slice(0, 16), String(d.t).slice(0, 120)); }
-O.sendChat = function (text) { if (room && text) room.emit('chat', { t: String(text).slice(0, 120), nm: (window.IEaccount && IEaccount.nick) || 'Spieler' }).catch(() => { }); };
+O.sendChat = function (text) { if (room && text) { if (IE.cleanChat) text = IE.cleanChat(text); room.emit('chat', { t: String(text).slice(0, 120), nm: (window.IEaccount && IEaccount.nick) || 'Spieler' }).catch(() => { }); } };
 O.freeNearbyJailed = function () {
   const P = G().P; if (P.jailed) return false;
   const pp = P.veh ? P.veh.pos : P.pos; let best = null, bd = 5;
@@ -67,7 +67,7 @@ O.adminBanMafia = function (name) { name = String(name || '').slice(0, 18); if (
 // ---------- Mafia: Einladen/Kicken, eigener Chat, Geld schenken ----------
 O.sendMafia = function (peer, data) { if (room && peer) room.emit('mafia', Object.assign({ to: peer }, data)).catch(() => { }); };
 function onMafia(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; if (d.type === 'invite') IE.mafia.onInvite(d); else if (d.type === 'kick') IE.mafia.onKick(d); }
-O.sendMafiaChat = function (text) { if (room && text) { const S = G().S; if (!S.mafia) return; room.emit('mfchat', { t: String(text).slice(0, 120), nm: (window.IEaccount && IEaccount.nick) || 'Spieler', mf: S.mafia.name }).catch(() => { }); } };
+O.sendMafiaChat = function (text) { if (room && text) { const S = G().S; if (!S.mafia) return; if (IE.cleanChat) text = IE.cleanChat(text); room.emit('mfchat', { t: String(text).slice(0, 120), nm: (window.IEaccount && IEaccount.nick) || 'Spieler', mf: S.mafia.name }).catch(() => { }); } };
 function onMfChat(msg) { const d = msg.data || {}; if (msg.sameTab || !d.t || !IE.mafia) return; IE.mafia.onChat(d.nm, d.t, d.mf); }
 O.sendGift = function (peer, amount) { if (room && peer) room.emit('gift', { to: peer, amt: Math.max(0, Math.round(amount || 0)), nm: (window.IEaccount && IEaccount.nick) || 'Spieler' }).catch(() => { }); };
 function onGift(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; IE.mafia.onGift(d.amt, d.nm); }

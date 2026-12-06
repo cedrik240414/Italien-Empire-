@@ -24,7 +24,7 @@
   function fmt(v) { const g = G(); return g && g.fmt ? g.fmt(v) : '€ ' + Math.round(v); }
 
   // ---------- Namensfilter: Beleidigungen / nicht jugendfreie Namen ----------
-  const BAD = ['fuck', 'fuk', 'fck', 'fick', 'ficker', 'shit', 'scheisse', 'scheiss', 'bitch', 'cunt', 'fotze', 'pussy',
+  const BAD = ['fuck', 'fuk', 'fck', 'fock', 'focker', 'fick', 'ficker', 'shit', 'scheisse', 'scheiss', 'bitch', 'cunt', 'fotze', 'pussy',
     'penis', 'schwanz', 'vagina', 'titten', 'cock', 'whore', 'hure', 'hurensohn', 'nutte', 'slut', 'schlampe',
     'arschloch', 'arsch', 'asshole', 'wichser', 'wichs', 'wixer', 'wix', 'bastard', 'nazi', 'hitler', 'rape',
     'porno', 'porn', 'sex', 'nudes', 'nigger', 'nigga', 'neger', 'faggot', 'schwuchtel', 'retard', 'spasti',
@@ -37,6 +37,9 @@
   }
   function isBadName(name) { const n = normName(name); if (!n) return false; for (const w of BAD) if (n.indexOf(w) !== -1) return true; return false; }
   IE.mafia_isBadName = isBadName;      // damit online.js es ggf. nutzen kann
+  // Chat-Nachrichten säubern: Schimpf-/nicht jugendfreie Wörter werden mit *** ersetzt
+  function cleanChat(text) { return String(text == null ? '' : text).split(/(\s+)/).map(t => (t && t.trim() && isBadName(t)) ? '***' : t).join(''); }
+  IE.cleanChat = cleanChat;
 
   function onlinePeers() {
     if (!ONL() || !O().peers) return [];
@@ -87,6 +90,7 @@
   // ---------- Eigener Mafia-Chat (Verlauf im Menü) ----------
   const chatBuf = [];                       // { name, text, self }
   function pushChat(name, text, self) {
+    text = cleanChat(text);
     chatBuf.push({ name: name, text: text, self: !!self }); while (chatBuf.length > 40) chatBuf.shift();
     if (IE.addChat) IE.addChat('🕴️ ' + name, text, self);     // auch im HUD-Chat zeigen
     const log = document.getElementById('mfChatLog'); if (log) { renderChatInto(log); log.scrollTop = log.scrollHeight; }

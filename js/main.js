@@ -2214,6 +2214,7 @@ function escHtml(s) { return String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>
 let chatTimer = null;
 IE.addChat = function (name, text, self) {
   const log = $('chatLog'); if (!log) return;
+  if (IE.cleanChat) text = IE.cleanChat(text);
   const line = document.createElement('div'); line.className = 'chatLine';
   line.innerHTML = '<b style="color:' + (self ? '#f2c230' : '#7fd0ff') + '">' + escHtml(name) + ':</b> ' + escHtml(text);
   log.appendChild(line); while (log.children.length > 8) log.removeChild(log.firstChild);
