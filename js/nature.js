@@ -122,12 +122,20 @@
     for (let i = 0; i < 7; i++) { const r = 6 + i * 4; const ring = new T.Mesh(new T.TorusGeometry(r, 1.1, 8, 20), new T.MeshBasicMaterial({ color: 0x55585f, transparent: true, opacity: 0.45, depthWrite: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 12 + i * 20; g.add(ring); rings.push(ring); }
     const debris = [];
     for (let i = 0; i < 10; i++) { const b = new T.Mesh(new T.BoxGeometry(1.2, 1.2, 1.2), lam([0x7a5a2a, 0x888d96, 0x4a4f56][i % 3])); g.add(b); debris.push(b); }
-    scene.add(g);
-    // Rundkurs über Land
-    tornado = { g, funnel, inner, rings, debris, pathA: Math.random() * 6.283, cx: 0, cz: -300, pathR: 950, t: 0, x: 0, z: 0, warned: 0 };
+    g.visible = false; scene.add(g);
+    // Rundkurs über Land – aber nur ganz selten aktiv
+    tornado = { g, funnel, inner, rings, debris, pathA: Math.random() * 6.283, cx: 0, cz: -300, pathR: 950, t: 0, x: 0, z: 0, warned: 0, active: false, cd: 240 + Math.random() * 300, life: 0 };
   }
   function updateTornado(dt) {
     if (!tornado) return; const g = G(), p = P(); const t = tornado; t.t += dt;
+    // Erscheint nur selten: lange Pause, dann kurzer Auftritt
+    if (!t.active) {
+      t.g.visible = false; t.cd -= dt;
+      if (t.cd <= 0) { t.active = true; t.life = 55 + Math.random() * 50; t.pathA = Math.random() * 6.283; t.g.visible = true; t.warned = 0; if (g.banner) g.banner('🌪️ Unwetter', 'Ein Tornado zieht auf!', 'Halte Abstand – er verschwindet bald wieder', 4); }
+      return;
+    }
+    t.life -= dt;
+    if (t.life <= 0) { t.active = false; t.g.visible = false; t.cd = 540 + Math.random() * 720; return; }  // danach 9–21 Min Pause
     t.pathA += dt * 0.035;                                   // langsame Wanderung
     t.x = t.cx + Math.cos(t.pathA) * t.pathR; t.z = t.cz + Math.sin(t.pathA) * t.pathR;
     let gy = 0; try { gy = IE.groundH(t.x, t.z); } catch (e) {}
