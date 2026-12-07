@@ -152,7 +152,6 @@
     const p = P(); const d = Math.hypot(p.pos.x - REG.x, p.pos.z - REG.z);
     const target = (d < RADIUS && !IE.onMoon) ? 1 : 0;
     fogAmt += (target - fogAmt) * Math.min(1, dt * 1.2);
-    if (target && !g.S._caSeen) { g.S._caSeen = true; if (g.toast) g.toast('🌲 Kanada – nebliger Nadelwald', 'ok'); }
   };
   CA.region = () => ({ x: REG.x, z: REG.z, r: RADIUS, road: roadPts.length, fogAmt });
 })();
