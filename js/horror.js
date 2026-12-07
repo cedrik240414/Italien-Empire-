@@ -121,6 +121,12 @@
   }
   function updateWatcher(dt) {
     if (!watcher) return; const g = G(), p = P(); watcher.t += dt; if (watcher.cd > 0) watcher.cd -= dt;
+    // Der Beobachter erwacht erst, nachdem man genug Grusel-Geheimnisse gestört hat
+    if (!g.S.watcherAwake) {
+      const found = ['houseFound', 'shipFound', 'graveFound'].reduce((n, f) => n + (g.S[f] ? 1 : 0), 0) + ((IE.horror2 && IE.horror2.foundCount) ? IE.horror2.foundCount() : 0);
+      if (found >= 3) { g.S.watcherAwake = true; if (g.saveGame) g.saveGame(); if (g.banner) g.banner('👁️ Etwas ist erwacht', 'Du hast zu viel gesehen …', 'Von nun an verfolgt dich nachts eine Gestalt', 6); }
+      else { watcher.group.visible = false; watcher.active = false; return; }
+    }
     const can = night() > 0.6 && !p.interior && !IE.onMoon && !g.game.dead && gh(p.pos.x, p.pos.z) > 1.5;  // nachts, draußen an Land
     if (!can) { watcher.group.visible = false; watcher.active = false; return; }
     if (!watcher.active && watcher.cd <= 0) {

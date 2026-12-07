@@ -103,4 +103,5 @@
   IE.extraUpdate = function (dt) { if (_eu) _eu.call(this, dt); const g = G(); if (!g || g.game.state !== 'play') return; try { update(dt); } catch (e) {} };
   H2.spots = () => items.map(it => ({ id: it.def.id, x: it.x, z: it.z, story: !!it.def.story }));
   H2.count = () => ALL.length;
+  H2.foundCount = cnt;
 })();
