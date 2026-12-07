@@ -13,11 +13,14 @@
   function box(p, w, h, d, c, x, y, z) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
   function cone(p, r, h, c, x, y, z, s) { const m = new T.Mesh(new T.ConeGeometry(r, h, s || 9), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
 
-  // Zone (Fog-Radius) & Straßenverlauf
-  const REG = { x: 1200, z: -5150 };
-  const RADIUS = 1550;
-  const WAY = [[540, -6050], [700, -5650], [1050, -5340], [1300, -5000], [1650, -4700], [2000, -4470]];
-  const VILLAS = [[500, -6110], [760, -6040], [610, -5820], [900, -5900]];
+  // Zone (Fog-Radius) & Straßenverlauf – deckt das GANZE Schneeplateau ab
+  const REG = { x: 650, z: -5100 };
+  const RADIUS = 3400;
+  const SKI = { x: -500, z: -5200, r: 260 };                      // Skipiste freihalten
+  // Waldfläche (das ganze verschneite Plateau)
+  const AREA = { x0: -1150, x1: 2550, z0: -6550, z1: -3700 };
+  const WAY = [[-850, -5550], [-350, -5380], [250, -5200], [850, -5000], [1450, -4780], [2050, -4520]];
+  const VILLAS = [[-900, -6050], [-640, -6150], [-780, -5820], [-500, -5950]];
   const RUINS = [[1990, -4450], [2090, -4300], [1880, -4330], [2010, -4600], [2160, -4500]];
 
   // ---------- Große Tanne (mit hohem Stamm – man passt drunter) ----------
@@ -54,29 +57,31 @@
   }
   function distToRoad(x, z) { let m = 1e9; for (const p of roadPts) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < m) m = d; } return Math.sqrt(m); }
 
-  // ---------- Wald (dichte Haine – Tannen stehen eng zusammen; keine auf Straße/Gebäuden) ----------
+  function inSki(x, z) { return Math.hypot(x - SKI.x, z - SKI.z) < SKI.r; }
+
+  // ---------- Wald (dichte Haine über das ganze Plateau; keine auf Straße/Gebäuden/Piste) ----------
   function buildForest(scene) {
-    // Cluster-Zentren über das Gebiet verteilen
+    const A = AREA, W = A.x1 - A.x0, D = A.z1 - A.z0;
+    // viele Cluster-Zentren über die ganze Fläche verteilen
     const clusters = [];
     let ct = 0, ctries = 0;
-    while (ct < 34 && ctries < 500) {
+    while (ct < 120 && ctries < 2000) {
       ctries++;
-      const cx = 360 + Math.random() * 1860, cz = -6250 + Math.random() * 2080;
-      if (distToRoad(cx, cz) < 22) continue;                        // Haine nicht mitten auf der Straße
+      const cx = A.x0 + Math.random() * W, cz = A.z0 + Math.random() * D;
+      if (distToRoad(cx, cz) < 22 || inSki(cx, cz)) continue;
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - cx, b.z - cz) < b.r + 18) { near = true; break; } }
       if (near) continue;
-      clusters.push({ x: cx, z: cz, spread: 14 + Math.random() * 16 }); ct++;
+      clusters.push({ x: cx, z: cz, spread: 15 + Math.random() * 18 }); ct++;
     }
     let n = 0, tries = 0;
-    while (n < 680 && tries < 6000) {
+    while (n < 1400 && tries < 14000) {
       tries++;
       const c = clusters[(Math.random() * clusters.length) | 0];
-      // eng um das Zentrum streuen (zwei Zufallswerte ≈ dreieckige, dichte Verteilung)
-      const dx = (Math.random() + Math.random() - 1) * c.spread;
+      const dx = (Math.random() + Math.random() - 1) * c.spread;      // eng ums Zentrum (dichte Haine)
       const dz = (Math.random() + Math.random() - 1) * c.spread;
       const x = c.x + dx, z = c.z + dz;
-      if (x < 360 || x > 2220 || z < -6250 || z > -4170) continue;
-      if (distToRoad(x, z) < 11) continue;                          // Straßenkorridor frei
+      if (x < A.x0 || x > A.x1 || z < A.z0 || z > A.z1) continue;
+      if (distToRoad(x, z) < 11 || inSki(x, z)) continue;            // Straße & Piste frei
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - x, b.z - z) < b.r) { near = true; break; } }
       if (near) continue;
       if (pine(scene, x, z, 2.3 + Math.random() * 1.5)) n++;
@@ -124,7 +129,7 @@
   // ---------- Nebel in der Zone (clamp beim Rendern) ----------
   function patchFog(scene) {
     const f = scene.fog; if (!f || f.__caPatched) return; f.__caPatched = true;
-    let ff = f.far, nf = f.near; const FOGFAR = 240, FOGNEAR = 25;
+    let ff = f.far, nf = f.near; const FOGFAR = 330, FOGNEAR = 35;
     Object.defineProperty(f, 'far', { configurable: true, get() { return fogAmt > 0.01 ? ff * (1 - fogAmt) + Math.min(ff, FOGFAR) * fogAmt : ff; }, set(v) { ff = v; } });
     Object.defineProperty(f, 'near', { configurable: true, get() { return fogAmt > 0.01 ? nf * (1 - fogAmt) + Math.min(nf, FOGNEAR) * fogAmt : nf; }, set(v) { nf = v; } });
   }
