@@ -1,0 +1,137 @@
+// ===== ITALIEN EMPIRE – Kanada-Gebiet: nebliger Nadelwald mit Straße, verlassener Siedlung & neuer Villen-Gegend (Schneeplateau östlich des Skibergs) =====
+'use strict';
+(function () {
+  const T = THREE, IE = window.IE;
+  const G = () => window.IEgame;
+  const lam = c => new T.MeshLambertMaterial({ color: c });
+  const CA = IE.canada = {};
+  let built = false, roadPts = [], blockers = [], fogAmt = 0;
+
+  function P() { return G().P; }
+  function gh(x, z) { try { return IE.groundH(x, z); } catch (e) { return 24; } }
+  function cyl(p, rt, rb, h, c, x, y, z, s) { const m = new T.Mesh(new T.CylinderGeometry(rt, rb, h, s || 8), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
+  function box(p, w, h, d, c, x, y, z) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
+  function cone(p, r, h, c, x, y, z, s) { const m = new T.Mesh(new T.ConeGeometry(r, h, s || 9), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
+
+  // Zone (Fog-Radius) & Straßenverlauf
+  const REG = { x: 1200, z: -5150 };
+  const RADIUS = 1550;
+  const WAY = [[540, -6050], [700, -5650], [1050, -5340], [1300, -5000], [1650, -4700], [2000, -4470]];
+  const VILLAS = [[500, -6110], [760, -6040], [610, -5820], [900, -5900]];
+  const RUINS = [[1990, -4450], [2090, -4300], [1880, -4330], [2010, -4600], [2160, -4500]];
+
+  // ---------- Große Tanne (mit hohem Stamm – man passt drunter) ----------
+  function pine(scene, x, z, s) {
+    const y = gh(x, z); if (y < 2 || y > 90) return false;
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 6.283;
+    const trunkH = 2.6 * s;                                   // freier Stamm – Spieler passt drunter
+    cyl(g, 0.3 * s, 0.5 * s, trunkH, 0x5a3f26, 0, trunkH / 2, 0, 7);
+    const greens = [0x1f4a2e, 0x234f30, 0x1b3f26];
+    let base = trunkH - 0.3 * s;
+    for (let i = 0; i < 4; i++) {
+      const r = (3.3 - i * 0.65) * s, hh = (3.3 - i * 0.4) * s;
+      cone(g, r, hh, greens[i % 3], 0, base + hh * 0.45, 0, 9);
+      cone(g, r * 0.66, hh * 0.5, 0xeef4fb, 0, base + hh * 0.74, 0, 9);  // Schneekappe
+      base += hh * 0.62;
+    }
+    scene.add(g); return true;
+  }
+
+  // ---------- Straße (die rote Linie) ----------
+  function buildRoad(scene) {
+    const curve = new T.CatmullRomCurve3(WAY.map(p => new T.Vector3(p[0], 0, p[1])));
+    const N = Math.max(40, Math.round(curve.getLength() / 6));
+    const pts = curve.getSpacedPoints(N);
+    const roadMat = lam(0x2b2d31), lineMat = lam(0xcfc7a0);
+    for (let i = 0; i < pts.length; i++) roadPts.push({ x: pts[i].x, z: pts[i].z });
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1]; const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      const len = Math.hypot(b.x - a.x, b.z - a.z) + 0.6, ang = Math.atan2(b.x - a.x, b.z - a.z);
+      const y = gh(mx, mz) + 0.12;
+      const seg = new T.Mesh(new T.BoxGeometry(9, 0.3, len), roadMat); seg.position.set(mx, y, mz); seg.rotation.y = ang; scene.add(seg);
+      if (i % 2 === 0) { const ln = new T.Mesh(new T.BoxGeometry(0.4, 0.32, len * 0.5), lineMat); ln.position.set(mx, y + 0.02, mz); ln.rotation.y = ang; scene.add(ln); }
+    }
+  }
+  function distToRoad(x, z) { let m = 1e9; for (const p of roadPts) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < m) m = d; } return Math.sqrt(m); }
+
+  // ---------- Wald (keine Tannen auf der Straße / auf Gebäuden) ----------
+  function buildForest(scene) {
+    let n = 0, tries = 0;
+    while (n < 430 && tries < 2600) {
+      tries++;
+      const x = 320 + Math.random() * 1980, z = -6250 + Math.random() * 2150;
+      if (distToRoad(x, z) < 11) continue;                         // Straßenkorridor frei
+      let near = false; for (const b of blockers) { if (Math.hypot(b.x - x, b.z - z) < b.r) { near = true; break; } }
+      if (near) continue;
+      if (pine(scene, x, z, 2.1 + Math.random() * 1.4)) n++;
+    }
+    CA.trees = n;
+  }
+
+  // ---------- Neue Villen-Gegend (oben) ----------
+  function buildVillas(scene) {
+    for (const [x, z] of VILLAS) {
+      const y = gh(x, z); const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 6.283;
+      box(g, 11, 5, 8, 0x6b4a2a, 0, 2.5, 0);                       // Holz-Chalet
+      const rL = box(g, 6.6, 0.6, 9.4, 0xeef4fb, -2.7, 6.2, 0); rL.rotation.z = 0.6;
+      const rR = box(g, 6.6, 0.6, 9.4, 0xeef4fb, 2.7, 6.2, 0); rR.rotation.z = -0.6;
+      box(g, 1.4, 2.6, 0.3, 0x3a2a1a, 0, 1.3, 4.05);               // Tür
+      box(g, 1.7, 1.5, 0.3, 0xffe9a8, -3.2, 3.1, 4.06);            // leuchtende Fenster
+      box(g, 1.7, 1.5, 0.3, 0xffe9a8, 3.2, 3.1, 4.06);
+      box(g, 1.7, 1.5, 0.3, 0xffe9a8, 0, 3.1, -4.06);
+      box(g, 1, 3.2, 1, 0x4a3a2a, 3.6, 7.2, -2);                   // Schornstein
+      scene.add(g); blockers.push({ x, z, r: 20 });
+    }
+  }
+
+  // ---------- Verlassene Siedlung (unten) ----------
+  function buildSettlement(scene) {
+    for (const [x, z] of RUINS) {
+      const y = gh(x, z); const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 6.283;
+      box(g, 7, 3.6, 6, 0x3a2e22, 0, 1.8, 0);                      // morsche Hütte
+      const roof = box(g, 8, 0.5, 7, 0x241c14, 0, 3.7, 0); roof.rotation.z = (Math.random() - 0.5) * 0.5;  // eingestürzt
+      box(g, 1.6, 2.6, 0.3, 0x0d0a06, 0, 1.3, 3.06);               // dunkle Türöffnung
+      box(g, 1.4, 1.4, 0.3, 0x14100c, -2, 2.2, 3.07); box(g, 1.4, 1.4, 0.3, 0x14100c, 2, 2.2, 3.07);
+      box(g, 0.2, 1.6, 0.35, 0x4a3a28, -2, 2.2, 3.12); box(g, 1.4, 0.2, 0.35, 0x4a3a28, -2, 2.2, 3.12); // Bretter
+      const sr = box(g, 0.3, 2.6, 0.3, 0x3a2e22, -3, 1.3, -3); sr.rotation.z = 0.3;  // schiefer Pfosten
+      scene.add(g); blockers.push({ x, z, r: 16 });
+    }
+    // rostiges Autowrack + schiefer Zaun in der Mitte
+    const c = RUINS[0], y = gh(c[0] + 14, c[1] + 6); const w = new T.Group(); w.position.set(c[0] + 14, y, c[1] + 6);
+    box(w, 2.2, 1, 4.4, 0x6a4a3a, 0, 0.8, 0); box(w, 2, 0.8, 2.2, 0x5a3a2c, 0, 1.6, -0.2);
+    const wh = new T.Mesh(new T.TorusGeometry(0.5, 0.18, 6, 10), lam(0x1a1a1a)); wh.position.set(1, 0.4, 1.4); wh.rotation.y = Math.PI / 2; w.add(wh);
+    scene.add(w);
+    for (let i = 0; i < 6; i++) { const px = c[0] - 10 + i * 3, pz = c[1] + 12, yy = gh(px, pz); const pst = cyl(scene, 0.12, 0.12, 1.6, 0x3a2e22, px, yy + 0.8, pz, 5); pst.rotation.z = (Math.random() - 0.5) * 0.5; }
+    blockers.push({ x: c[0] + 14, z: c[1] + 6, r: 10 });
+  }
+
+  // ---------- Nebel in der Zone (clamp beim Rendern) ----------
+  function patchFog(scene) {
+    const f = scene.fog; if (!f || f.__caPatched) return; f.__caPatched = true;
+    let ff = f.far, nf = f.near; const FOGFAR = 560;
+    Object.defineProperty(f, 'far', { configurable: true, get() { return fogAmt > 0.01 ? ff * (1 - fogAmt) + Math.min(ff, FOGFAR) * fogAmt : ff; }, set(v) { ff = v; } });
+    Object.defineProperty(f, 'near', { configurable: true, get() { return nf; }, set(v) { nf = v; } });
+  }
+
+  // ---------- Einhängen ----------
+  const _bw = IE.buildWorld;
+  IE.buildWorld = function (scene) {
+    if (_bw) _bw(scene);
+    if (built) return; built = true;
+    try { patchFog(scene); } catch (e) { console.error('canada fog', e); }
+    try { buildVillas(scene); } catch (e) { console.error('canada villas', e); }
+    try { buildSettlement(scene); } catch (e) { console.error('canada settlement', e); }
+    try { buildRoad(scene); } catch (e) { console.error('canada road', e); }
+    try { buildForest(scene); } catch (e) { console.error('canada forest', e); }
+  };
+  const _eu = IE.extraUpdate;
+  IE.extraUpdate = function (dt) {
+    if (_eu) _eu.call(this, dt);
+    const g = G(); if (!g || g.game.state !== 'play') return;
+    const p = P(); const d = Math.hypot(p.pos.x - REG.x, p.pos.z - REG.z);
+    const target = (d < RADIUS && !IE.onMoon) ? 1 : 0;
+    fogAmt += (target - fogAmt) * Math.min(1, dt * 1.2);
+    if (target && !g.S._caSeen) { g.S._caSeen = true; if (g.toast) g.toast('🌲 Kanada – nebliger Nadelwald', 'ok'); }
+  };
+  CA.region = () => ({ x: REG.x, z: REG.z, r: RADIUS, road: roadPts.length, fogAmt });
+})();
