@@ -7,7 +7,7 @@
   const lam = c => new T.MeshLambertMaterial({ color: c });
   const basic = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: o !== undefined, opacity: o === undefined ? 1 : o });
   const SEC = IE.secrets = {};
-  let yeti = null, ufo = null, ghost = null, treasure = null, built = false;
+  let yeti = null, ufo = null, ghost = null, treasure = null, seaMonster = null, alien = null, mural = null, built = false;
 
   const SKI = { x: -500, z: -5200 };          // Skigebiet-Mitte
   const PYR = { x: 5400, z: 4300 };            // Pyramiden-Land
@@ -16,12 +16,26 @@
   function g_() { return G(); }
   function P() { return G().P; }
   function box(p, w, h, d, c, x, y, z) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
+  function depth(x, z) { try { return -IE.terrainH(x, z); } catch (e) { return -10; } }
+  function findDeep(cx, cz, minD, maxR) { for (let r = 200; r < (maxR || 2000); r += 80) for (let a = 0; a < 6.283; a += 0.3) { const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (depth(x, z) > minD) return { x, z }; } return null; }
+  const SECRET_FLAGS = ['yetiFound', 'ufoFound', 'ghostFound', 'treasureFound', 'seaMonsterFound', 'alienFound'];
+  function foundCount() { const S = G().S; return SECRET_FLAGS.reduce((n, f) => n + (S[f] ? 1 : 0), 0); }
   function reward(flag, title, sub, amount) {
     const g = G(), S = g.S; if (S[flag]) return false; S[flag] = true;
     g.addMoney(amount); if (g.sfx) g.sfx('cash'); if (g.saveGame) g.saveGame();
-    g.banner('🔎 Geheimnis gefunden', title, sub + ' · + ' + g.fmt(amount), 5);
+    g.banner('🔎 Geheimnis gefunden (' + foundCount() + '/' + SECRET_FLAGS.length + ')', title, sub + ' · + ' + g.fmt(amount), 5);
+    checkJetpack();
     return true;
   }
+  function checkJetpack() {
+    const g = G(), S = g.S;
+    if (!S.jetpackUnlocked && foundCount() >= SECRET_FLAGS.length) {
+      S.jetpackUnlocked = true; if (g.saveGame) g.saveGame(); if (g.sfx) g.sfx('pass');
+      g.banner('🚀 JETPACK FREIGESCHALTET', 'Du hast alle Geheimnisse gelöst!', 'Im Pause-Menü: „🚀 Jetpack" ein-/ausschalten', 7);
+    }
+    showJetBtn();
+  }
+  function showJetBtn() { const b = document.getElementById('pJetpack'); if (b) b.hidden = !(G().S && G().S.jetpackUnlocked); }
 
   // ---------- YETI (Schneewald am Fuße des Skibergs) ----------
   function buildYeti(scene) {
@@ -138,6 +152,79 @@
     }
   }
 
+  // ---------- SEEUNGEHEUER (Nessie) im tiefen Meer ----------
+  function buildSeaMonster(scene) {
+    const anc = (IE.cityById && IE.cityById.cagliari && typeof IE.cityById.cagliari.x === 'number') ? IE.cityById.cagliari : { x: -1200, z: 900 };
+    const d = findDeep(anc.x, anc.z, 14, 2200) || { x: anc.x - 900, z: anc.z };
+    const g = new T.Group(); g.position.set(d.x, 0, d.z); scene.add(g);
+    const dk = 0x1f5a4a;
+    const humps = [];
+    for (let i = 0; i < 5; i++) { const h = new T.Mesh(new T.SphereGeometry(1.6 - i * 0.12, 12, 8), lam(dk)); h.scale.set(1, 0.7, 1.2); h.position.set(0, 0, -i * 3.2); g.add(h); humps.push(h); }
+    const neck = new T.Mesh(new T.CylinderGeometry(0.7, 1.1, 5, 10), lam(dk)); neck.position.set(0, 2, 6); neck.rotation.x = -0.9; g.add(neck);
+    const head = new T.Mesh(new T.SphereGeometry(1.1, 12, 10), lam(0x2a6b58)); head.scale.set(1, 0.9, 1.4); head.position.set(0, 3.8, 8); g.add(head);
+    for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(0.18, 8, 6), basic(0xf2d21a)); e.position.set(s * 0.4, 4.1, 8.9); g.add(e); }
+    seaMonster = { x: d.x, z: d.z, group: g, home: { x: d.x, z: d.z }, dir: Math.random() * 6.283, t: Math.random() * 10, up: 0 };
+  }
+  function updateSeaMonster(dt) {
+    if (!seaMonster) return; const g = G(), p = P(); const m = seaMonster; m.t += dt;
+    m.dir += (Math.random() - 0.5) * dt * 0.8;
+    let nx = m.x + Math.sin(m.dir) * 5 * dt, nz = m.z + Math.cos(m.dir) * 5 * dt;
+    if (depth(nx, nz) > 10 && Math.hypot(nx - m.home.x, nz - m.home.z) < 400) { m.x = nx; m.z = nz; } else m.dir += 2.4;
+    // taucht alle paar Sekunden kurz auf
+    const cyc = (m.t % 12); m.up = cyc < 4 ? Math.sin(cyc / 4 * Math.PI) : 0;
+    m.group.position.set(m.x, -3 + m.up * 3.2, m.z); m.group.rotation.y = m.dir;
+    if (m.up > 0.4 && Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < 40) reward('seaMonsterFound', 'Das Seeungeheuer', 'Tief im Meer lebt es wirklich', 4000000);
+  }
+
+  // ---------- EINGEFRORENER ALIEN im Eis (Skigebiet) ----------
+  function buildAlien(scene) {
+    const ax = SKI.x - 140, az = SKI.z + 190, y = gh(ax, az);
+    const g = new T.Group(); g.position.set(ax, y, az); scene.add(g);
+    const ice = new T.Mesh(new T.BoxGeometry(2.4, 4.2, 2.0), new T.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.55, metalness: 0.1, roughness: 0.2 })); ice.position.y = 2.1; g.add(ice);
+    const al = new T.Group(); al.position.y = 1.3; g.add(al);
+    const body = new T.Mesh(new T.CylinderGeometry(0.4, 0.3, 1.7, 10), lam(0x6fd98a)); body.position.y = 0.9; al.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(0.55, 12, 10), lam(0x7fe89a)); head.scale.set(1, 1.3, 1); head.position.y = 2.0; al.add(head);
+    for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(0.17, 8, 6), basic(0x101018)); e.scale.set(1, 1.5, 0.6); e.position.set(s * 0.22, 2.1, 0.42); al.add(e); }
+    for (const s of [-1, 1]) { const arm = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1.0, 6), lam(0x6fd98a)); arm.position.set(s * 0.5, 0.9, 0); arm.rotation.z = s * 0.4; al.add(arm); }
+    alien = { x: ax, z: az, group: g, inner: al, t: 0 };
+  }
+  function updateAlien(dt) {
+    if (!alien) return; const g = G(), p = P(); alien.t += dt;
+    alien.inner.rotation.y = Math.sin(alien.t * 0.4) * 0.2;
+    if (Math.hypot(p.pos.x - alien.x, p.pos.z - alien.z) < 5 && !p.veh) {
+      if (reward('alienFound', 'Der eingefrorene Außerirdische', 'Seit Urzeiten im Gletschereis', 3500000) && g.sfx) g.sfx('boom', 0.4);
+    }
+  }
+
+  // ---------- MYSTERIEN-MURAL (zeigt Fortschritt; schaltet bei 100% das Jetpack frei) ----------
+  function buildMural(scene) {
+    const mx = SKI.x + 150, mz = SKI.z - 210, y = gh(mx, mz);
+    const g = new T.Group(); g.position.set(mx, y, mz); g.rotation.y = -0.6; scene.add(g);
+    const slab = new T.Mesh(new T.BoxGeometry(8, 6, 0.6), lam(0x2a2e36)); slab.position.y = 3.2; g.add(slab);
+    const glyphs = [];
+    const syms = [[-2.6, 4.2], [0, 4.6], [2.6, 4.2], [-2.6, 2.6], [0, 2.2], [2.6, 2.6]]; // 6 Symbole = 6 Geheimnisse
+    for (let i = 0; i < 6; i++) { const s = new T.Mesh(new T.CircleGeometry(0.7, 5), new T.MeshBasicMaterial({ color: 0x444a55, side: T.DoubleSide })); s.position.set(syms[i][0], syms[i][1], 0.33); g.add(s); glyphs.push(s); }
+    const beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 40, 8), basic(0xffe066, 0.0)); beam.position.set(0, 20, 0); g.add(beam);
+    mural = { x: mx, z: mz, group: g, glyphs, beam, t: 0, told: 0 };
+  }
+  function updateMural(dt) {
+    if (!mural) return; const g = G(), p = P(), S = g.S; mural.t += dt;
+    const n = foundCount();
+    for (let i = 0; i < mural.glyphs.length; i++) {
+      const lit = i < n; const pulse = 0.5 + Math.sin(mural.t * 2 + i) * 0.3;
+      mural.glyphs[i].material.color.setHex(lit ? 0xf2c230 : 0x444a55);
+      if (lit) mural.glyphs[i].material.color.multiplyScalar(0.7 + pulse * 0.5);
+    }
+    const all = n >= mural.glyphs.length;
+    mural.beam.material.opacity = all ? 0.25 + Math.sin(mural.t * 3) * 0.1 : 0;
+    const d = Math.hypot(p.pos.x - mural.x, p.pos.z - mural.z);
+    if (d < 7 && g.game.time - mural.told > 4) {
+      mural.told = g.game.time;
+      if (all) g.toast('🔮 Das Mural leuchtet vollständig – das Jetpack ist dein! (Pause-Menü)', 4);
+      else g.toast('🔮 Mysterien-Mural: ' + n + '/' + mural.glyphs.length + ' Geheimnissen gefunden …', 3.5);
+    }
+  }
+
   // ---------- Einhängen ----------
   const _bw = IE.buildWorld;
   IE.buildWorld = function (scene) {
@@ -147,6 +234,10 @@
     try { buildUFO(scene); } catch (e) { console.error('UFO', e); }
     try { buildGhost(scene); } catch (e) { console.error('Geist', e); }
     try { buildTreasure(scene); } catch (e) { console.error('Schatz', e); }
+    try { buildSeaMonster(scene); } catch (e) { console.error('Seeungeheuer', e); }
+    try { buildAlien(scene); } catch (e) { console.error('Alien', e); }
+    try { buildMural(scene); } catch (e) { console.error('Mural', e); }
+    setTimeout(showJetBtn, 0);
   };
   const _eu = IE.extraUpdate;
   IE.extraUpdate = function (dt) {
@@ -156,9 +247,19 @@
     try { updateUFO(dt); } catch (e) {}
     try { updateGhost(dt); } catch (e) {}
     try { updateTreasure(dt); } catch (e) {}
+    try { updateSeaMonster(dt); } catch (e) {}
+    try { updateAlien(dt); } catch (e) {}
+    try { updateMural(dt); } catch (e) {}
   };
+
+  // ---------- Jetpack-Belohnung (nutzt den vorhandenen Flugmodus) ----------
+  (function wireJet() {
+    const b = document.getElementById('pJetpack');
+    if (b) b.addEventListener('click', () => { const g = G(); if (!g || g.game.state !== 'play') return; if (!g.S.jetpackUnlocked) return; g.closeModals(); if (g.setFly) g.setFly(!g.P.fly, 95); });
+  })();
 
   // Kleiner Hinweis in der Welt – wo man suchen könnte (ohne zu verraten)
   SEC.hint = 'Gerüchte: ein Schneewesen in den Alpen, nachts Lichter am Himmel, ein Geist auf dem Gipfel und ein Schatz in der Wüste.';
-  SEC.spots = () => ({ yeti: yeti && yeti.group.position.clone(), ufo: ufo && ufo.group.visible && ufo.group.position.clone(), ghost: ghost && ghost.group.position.clone(), treasure: treasure && treasure.group.position.clone() });
+  SEC.spots = () => ({ yeti: yeti && yeti.group.position.clone(), ufo: ufo && ufo.group.visible && ufo.group.position.clone(), ghost: ghost && ghost.group.position.clone(), treasure: treasure && treasure.group.position.clone(), seaMonster: seaMonster && seaMonster.group.position.clone(), alien: alien && { x: alien.x, z: alien.z }, mural: mural && { x: mural.x, z: mural.z } });
+  SEC.found = foundCount;
 })();
