@@ -24,15 +24,15 @@
   function pine(scene, x, z, s) {
     const y = gh(x, z); if (y < 2 || y > 90) return false;
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 6.283;
-    const trunkH = 2.6 * s;                                   // freier Stamm – Spieler passt drunter
-    cyl(g, 0.3 * s, 0.5 * s, trunkH, 0x5a3f26, 0, trunkH / 2, 0, 7);
-    const greens = [0x1f4a2e, 0x234f30, 0x1b3f26];
-    let base = trunkH - 0.3 * s;
-    for (let i = 0; i < 4; i++) {
-      const r = (3.3 - i * 0.65) * s, hh = (3.3 - i * 0.4) * s;
+    const trunkH = 2.2 * s;                                   // freier Stamm – Spieler passt drunter
+    cyl(g, 0.28 * s, 0.5 * s, trunkH, 0x4a3420, 0, trunkH / 2, 0, 7);
+    const greens = [0x2f6b43, 0x356f49, 0x285f3c];
+    let base = trunkH - 0.4 * s;
+    for (let i = 0; i < 5; i++) {
+      const r = (3.6 - i * 0.6) * s, hh = (3.0 - i * 0.28) * s;
       cone(g, r, hh, greens[i % 3], 0, base + hh * 0.45, 0, 9);
-      cone(g, r * 0.66, hh * 0.5, 0xeef4fb, 0, base + hh * 0.74, 0, 9);  // Schneekappe
-      base += hh * 0.62;
+      if (i >= 3) cone(g, r * 0.5, hh * 0.4, 0xf2f7ff, 0, base + hh * 0.8, 0, 9);  // Schnee nur oben
+      base += hh * 0.5;
     }
     scene.add(g); return true;
   }
@@ -54,16 +54,32 @@
   }
   function distToRoad(x, z) { let m = 1e9; for (const p of roadPts) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < m) m = d; } return Math.sqrt(m); }
 
-  // ---------- Wald (keine Tannen auf der Straße / auf Gebäuden) ----------
+  // ---------- Wald (dichte Haine – Tannen stehen eng zusammen; keine auf Straße/Gebäuden) ----------
   function buildForest(scene) {
+    // Cluster-Zentren über das Gebiet verteilen
+    const clusters = [];
+    let ct = 0, ctries = 0;
+    while (ct < 34 && ctries < 500) {
+      ctries++;
+      const cx = 360 + Math.random() * 1860, cz = -6250 + Math.random() * 2080;
+      if (distToRoad(cx, cz) < 22) continue;                        // Haine nicht mitten auf der Straße
+      let near = false; for (const b of blockers) { if (Math.hypot(b.x - cx, b.z - cz) < b.r + 18) { near = true; break; } }
+      if (near) continue;
+      clusters.push({ x: cx, z: cz, spread: 14 + Math.random() * 16 }); ct++;
+    }
     let n = 0, tries = 0;
-    while (n < 430 && tries < 2600) {
+    while (n < 680 && tries < 6000) {
       tries++;
-      const x = 320 + Math.random() * 1980, z = -6250 + Math.random() * 2150;
-      if (distToRoad(x, z) < 11) continue;                         // Straßenkorridor frei
+      const c = clusters[(Math.random() * clusters.length) | 0];
+      // eng um das Zentrum streuen (zwei Zufallswerte ≈ dreieckige, dichte Verteilung)
+      const dx = (Math.random() + Math.random() - 1) * c.spread;
+      const dz = (Math.random() + Math.random() - 1) * c.spread;
+      const x = c.x + dx, z = c.z + dz;
+      if (x < 360 || x > 2220 || z < -6250 || z > -4170) continue;
+      if (distToRoad(x, z) < 11) continue;                          // Straßenkorridor frei
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - x, b.z - z) < b.r) { near = true; break; } }
       if (near) continue;
-      if (pine(scene, x, z, 2.1 + Math.random() * 1.4)) n++;
+      if (pine(scene, x, z, 2.3 + Math.random() * 1.5)) n++;
     }
     CA.trees = n;
   }
@@ -108,9 +124,9 @@
   // ---------- Nebel in der Zone (clamp beim Rendern) ----------
   function patchFog(scene) {
     const f = scene.fog; if (!f || f.__caPatched) return; f.__caPatched = true;
-    let ff = f.far, nf = f.near; const FOGFAR = 560;
+    let ff = f.far, nf = f.near; const FOGFAR = 240, FOGNEAR = 25;
     Object.defineProperty(f, 'far', { configurable: true, get() { return fogAmt > 0.01 ? ff * (1 - fogAmt) + Math.min(ff, FOGFAR) * fogAmt : ff; }, set(v) { ff = v; } });
-    Object.defineProperty(f, 'near', { configurable: true, get() { return nf; }, set(v) { nf = v; } });
+    Object.defineProperty(f, 'near', { configurable: true, get() { return fogAmt > 0.01 ? nf * (1 - fogAmt) + Math.min(nf, FOGNEAR) * fogAmt : nf; }, set(v) { nf = v; } });
   }
 
   // ---------- Einhängen ----------
