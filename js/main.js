@@ -2250,6 +2250,6 @@ function startSpectate(r) {
 function stopSpectate() { game.spectate = null; const bar = $('spectBar'); if (bar) bar.style.display = 'none'; }
 IE.startSpectate = startSpectate; IE.stopSpectate = stopSpectate;
 
-window.IEgame = { startSpectate, stopSpectate, explosion, get isTouch() { return isTouch; }, damageNPC, tracer, flash, enterInterior, exitInterior, putInVehicle, setWanted, maxHP, placePlayer, teleportTo, CHEATS, runCheat, openSkins, setFly, spawnAirship, openUpgrades, setAccount, S, P, game, mission, cam, scene, camera, startGame, startMission, startJob, nextStep, failMission, hurtPlayer, addMoney, toast, banner, fmt, saveGame, sfx, closeModals, openPause, IE };
+window.IEgame = { startSpectate, stopSpectate, explosion, get isTouch() { return isTouch; }, damageNPC, tracer, flash, enterInterior, exitInterior, putInVehicle, setWanted, maxHP, placePlayer, teleportTo, CHEATS, runCheat, openSkins, setFly, spawnAirship, openUpgrades, setAccount, S, P, game, mission, cam, scene, camera, startGame, startMission, startJob, nextStep, failMission, hurtPlayer, addMoney, toast, banner, fmt, saveGame, sfx, closeModals, openPause, updateGunModel, curWeapon, IE };
 boot();
 })();
