@@ -900,3 +900,13 @@ IE.packs.push(
     cars: ['anglia'], planes: ['nimbus'], weapons: ['zauberstab'], skins: ['zauberer', 'hogwarts'] }
 );
 IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);
+
+// ---- Realistische Waffen (erscheinen automatisch in der Armeria) ----
+IE.weapons.push(
+  { id: 'kampfmesser', name: 'Kampfmesser',          price: 1200,  dmg: 55,  rate: 0.4,  range: 3.0, spread: 0,     ammoPrice: 0,   clip: 0,   pellets: 1, auto: false, melee: true },
+  { id: 'mp7',         name: 'MP7',                   price: 8500,  dmg: 18,  rate: 0.06, range: 130, spread: 0.022, ammoPrice: 170, clip: 160, pellets: 1, auto: true },
+  { id: 'doppelflinte',name: 'Doppelflinte',          price: 5500,  dmg: 22,  rate: 0.65, range: 38,  spread: 0.09,  ammoPrice: 160, clip: 20,  pellets: 9, auto: false },
+  { id: 'g36',         name: 'G36 Sturmgewehr',       price: 26000, dmg: 33,  rate: 0.1,  range: 210, spread: 0.014, ammoPrice: 340, clip: 150, pellets: 1, auto: true },
+  { id: 'jagd',        name: 'Jagdgewehr',            price: 40000, dmg: 95,  rate: 0.7,  range: 420, spread: 0.004, ammoPrice: 450, clip: 40,  pellets: 1, auto: false, scope: true }
+);
+IE.weaponById = {}; IE.weapons.forEach(w => IE.weaponById[w.id] = w);

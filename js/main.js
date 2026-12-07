@@ -296,7 +296,12 @@ const GUN_SVG = {
   pompa: '<rect x="6" y="13" width="66" height="6" rx="2"/><rect x="22" y="18" width="22" height="6" rx="2"/><rect x="2" y="15" width="12" height="12" rx="2" transform="rotate(-10 8 20)"/>',
   assalto: '<rect x="8" y="12" width="62" height="9" rx="2"/><rect x="34" y="20" width="8" height="16" rx="2" transform="rotate(10 38 28)"/><rect x="2" y="13" width="12" height="13" rx="2"/><rect x="66" y="14" width="12" height="4"/><rect x="40" y="7" width="12" height="5"/>',
   cecchino: '<rect x="4" y="16" width="74" height="6" rx="2"/><rect x="26" y="7" width="22" height="6" rx="3"/><rect x="2" y="17" width="16" height="12" rx="2"/><rect x="30" y="21" width="7" height="12" rx="2"/>',
-  minigun: '<rect x="30" y="8" width="44" height="3"/><rect x="30" y="13" width="44" height="3"/><rect x="30" y="18" width="44" height="3"/><rect x="30" y="23" width="44" height="3"/><rect x="10" y="6" width="24" height="24" rx="4"/><rect x="14" y="28" width="8" height="10" rx="2"/>'
+  minigun: '<rect x="30" y="8" width="44" height="3"/><rect x="30" y="13" width="44" height="3"/><rect x="30" y="18" width="44" height="3"/><rect x="30" y="23" width="44" height="3"/><rect x="10" y="6" width="24" height="24" rx="4"/><rect x="14" y="28" width="8" height="10" rx="2"/>',
+  kampfmesser: '<path d="M8 22 l40 -10 l8 3 l-44 13 z"/><rect x="52" y="16" width="16" height="7" rx="2"/><rect x="66" y="14" width="4" height="11" rx="2"/>',
+  mp7: '<rect x="18" y="13" width="40" height="9" rx="2"/><rect x="34" y="21" width="8" height="13" rx="2"/><rect x="22" y="21" width="7" height="11" rx="2"/><rect x="56" y="15" width="10" height="4"/>',
+  doppelflinte: '<rect x="6" y="12" width="64" height="5" rx="2"/><rect x="6" y="18" width="64" height="5" rx="2"/><rect x="2" y="16" width="14" height="13" rx="2" transform="rotate(-10 8 22)"/>',
+  g36: '<rect x="8" y="12" width="60" height="9" rx="2"/><rect x="34" y="20" width="9" height="15" rx="2"/><rect x="2" y="13" width="12" height="12" rx="2"/><rect x="44" y="8" width="16" height="5" rx="2"/><rect x="64" y="14" width="12" height="4"/>',
+  jagd: '<rect x="4" y="16" width="72" height="6" rx="2"/><rect x="28" y="8" width="20" height="6" rx="3"/><rect x="2" y="17" width="16" height="13" rx="2"/><rect x="30" y="21" width="7" height="12" rx="2"/>'
 };
 function gunIcon(id) { return `<svg viewBox="0 0 80 40" width="64" height="32" fill="currentColor" aria-hidden="true">${GUN_SVG[id] || ''}</svg>`; }
 function openWheel() {
@@ -341,7 +346,7 @@ function buildPlayerModel() {
   P.h = IE.makeHuman(sk ? sk.look : IE.chars[S.char]); P.h.group.rotation.order = 'YXZ'; scene.add(P.h.group);
   updateGunModel();
 }
-const GUN_LEN = { pistola: 0.28, revolver: 0.32, deagle: 0.36, mitra: 0.45, uzi: 0.38, cecchino: 1.1, heavysniper: 1.35, minigun: 1.0, rpg: 1.2, granat: 0.7, laser: 0.9, lmg: 1.0 };
+const GUN_LEN = { pistola: 0.28, revolver: 0.32, deagle: 0.36, mitra: 0.45, uzi: 0.38, cecchino: 1.1, heavysniper: 1.35, minigun: 1.0, rpg: 1.2, granat: 0.7, laser: 0.9, lmg: 1.0, mp7: 0.42, doppelflinte: 0.72, g36: 0.85, jagd: 1.05 };
 function updateGunModel() { const w = IE.weaponById[S.cur]; IE.setGunLen(P.h, !w || w.id === 'faust' || w.melee ? 0 : GUN_LEN[w.id] || 0.8, w && (w.id === 'minigun' || w.id === 'rpg') ? 2.6 : w && w.id === 'granat' ? 2 : 1); P.h.hold = w && w.id === 'minigun' ? 'minigun' : w && (w.id === 'rpg' || w.id === 'granat') ? 'rpg' : ''; }
 // Feuer (Molotowcocktail): Flammen + Schaden über einige Sekunden
 IE.spawnFire = function (pos, r) {
