@@ -184,7 +184,7 @@ IE.cars = [
   { id: 'xsanta',   name: 'Santa GT',            price: 0, speed: 96, accel: 42, grip: 3.0, color: 0xb3001b, kind: 'sport', xmas: true },
   { id: 'xtanne',   name: 'Tannenbaum Cabrio',   price: 0, speed: 78, accel: 32, grip: 2.6, color: 0x1e5c2e, kind: 'cabrio', xmas: true },
   { id: 'jeep',     name: 'Militärjeep',     price: 0, speed: 44, accel: 18, grip: 2.5, color: 0x4f5a34, kind: 'suv', military: true },
-  { id: 'panzer',   name: 'Carro Armato (Panzer)', price: 0, speed: 17, accel: 7, grip: 2.6, color: 0x55603a, kind: 'tank', military: true }
+  { id: 'panzer',   name: 'Carro Armato (Panzer)', price: 8000000, speed: 17, accel: 7, grip: 2.6, color: 0x55603a, kind: 'tank', military: true }
 ];
 IE.bizDefs = {
   pizzeria:   { name: 'Pizzeria',          price: 150000,  inc: 3000,  color: 0x2e8b57, sign: '#2e8b57' },
@@ -864,5 +864,39 @@ IE.packs.push(
     cars: ['minecart'], weapons: ['diamantschwert', 'spitzhacke', 'tnt'], skins: ['steve'] },
   { id: 'avocado', name: 'Avocado3seb', emoji: '🥑', color: 0x6a9a3a, price: 40000000, desc: 'Avocado-Sachen: Avocado-Flitzer, Avocado-Werfer und Avocado-Outfit.',
     cars: ['avocadoauto'], weapons: ['avocadowerfer'], skins: ['avocado'] }
+);
+IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);
+
+// ===================== GROSSE SCHIFFE (kaufbar im Hafen) =====================
+IE.boats.push(
+  { id: 'superboot',  name: 'Super-Rennboot',          price: 600000,   speed: 98, accel: 38, color: 0x101418, accent: 0x18e0e0, kind: 'speed' },
+  { id: 'megayacht',  name: 'Mega-Yacht Imperatrice',  price: 9000000,  speed: 28, accel: 7,  color: 0xf8f8f4, accent: 0xd6b04a, kind: 'megayacht', big: true },
+  { id: 'kreuzfahrt', name: 'Kreuzfahrtschiff',        price: 35000000, speed: 22, accel: 5,  color: 0xffffff, accent: 0x1b3d6e, kind: 'cruise', big: true },
+  { id: 'traeger',    name: 'Flugzeugträger',          price: 60000000, speed: 20, accel: 5,  color: 0x5a6066, accent: 0x2a2e33, kind: 'carrier', big: true }
+);
+IE.boatById = {}; IE.boats.forEach(b => IE.boatById[b.id] = b);
+
+// ===================== HARRY POTTER PACK =====================
+IE.cars.push(
+  { id: 'anglia', name: 'Ford Anglia (blau)', price: 0, speed: 46, accel: 17, grip: 2.2, color: 0x4a7fb5, kind: 'limo', pack: 'harrypotter' }
+);
+IE.planes.push(
+  { id: 'nimbus', name: 'Nimbus 2000 (fliegender Besen)', price: 0, speed: 66, minSpeed: 12, turn: 2.6, color: 0x5a3a1a, accent: 0xc8a24a, kind: 'stunt', glider: true, pack: 'harrypotter' }
+);
+IE.weapons.push(
+  { id: 'zauberstab', name: 'Zauberstab (Magie)', price: 0, dmg: 75, rate: 0.17, range: 340, spread: 0, ammoPrice: 0, clip: 500, pellets: 1, auto: true, laser: true, pack: 'harrypotter' }
+);
+IE.skins.push(
+  { id: 'zauberer', name: 'Zauberer', cat: 'Pack', price: 0, fromPack: 'harrypotter', look: { pants: 0x241440, jacket: 0x3a2560, shirt: 0x241440, skin: SK.light, hair: 0xcfcfcf, beard: 0xcfcfcf, hat: 'fedora', hatColor: 0x241440, hands: SK.light } },
+  { id: 'hogwarts', name: 'Hogwarts-Schüler', cat: 'Pack', price: 0, fromPack: 'harrypotter', look: { pants: 0x1a1a1a, jacket: 0x111111, shirt: 0x7a1414, tie: 0xd6b04a, scarf: 0xb3202a, skin: SK.light, hair: 0x241810, glasses: 'nerd' } }
+);
+IE.carById = {}; IE.cars.forEach(c => IE.carById[c.id] = c);
+IE.planeById = {}; IE.planes.forEach(p => IE.planeById[p.id] = p);
+IE.weaponById = {}; IE.weapons.forEach(w => IE.weaponById[w.id] = w);
+IE.skinById = {}; IE.skins.forEach(s => IE.skinById[s.id] = s);
+IE.packs.push(
+  { id: 'harrypotter', name: 'Harry Potter', emoji: '⚡', color: 0x6a1a8a, price: 95000000,
+    desc: 'Magie-Pack: Zauberstab, fliegender Besen Nimbus 2000, blauer Ford Anglia sowie Zauberer- & Hogwarts-Outfit.',
+    cars: ['anglia'], planes: ['nimbus'], weapons: ['zauberstab'], skins: ['zauberer', 'hogwarts'] }
 );
 IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);

@@ -39,6 +39,7 @@ O.join = async function (isPublic, code, title) {
   room.on('hit', onHit); room.on('kill', onKill); room.on('job', onJob); room.on('jobstep', onJobStep); room.on('jobkill', onJobKill);
   room.on('free', onFree); room.on('chat', onChat);
   room.on('mafia', onMafia); room.on('mfchat', onMfChat); room.on('gift', onGift);
+  room.on('badminton', onBadminton);
   room.onConnection(c => { O.connected = c; updateBadge(); });
   room.on('admin', msg => { const d = msg.data || {}; if (msg.adm && d.moon !== undefined && window.IEaccount && IEaccount.setMoon) IEaccount.setMoon(d.moon !== 0); if (msg.adm && window.IEaccount && d.kick && d.kick === IEaccount.slug && IEaccount.onBanned) IEaccount.onBanned(); if (msg.adm && d.banMafia && IE.mafia && IE.mafia.onBan) IE.mafia.onBan(d.banMafia); });
   await loadStats(); dirty = true; flushStats();
@@ -71,6 +72,8 @@ O.sendMafiaChat = function (text) { if (room && text) { const S = G().S; if (!S.
 function onMfChat(msg) { const d = msg.data || {}; if (msg.sameTab || !d.t || !IE.mafia) return; IE.mafia.onChat(d.nm, d.t, d.mf); }
 O.sendGift = function (peer, amount) { if (room && peer) room.emit('gift', { to: peer, amt: Math.max(0, Math.round(amount || 0)), nm: (window.IEaccount && IEaccount.nick) || 'Spieler' }).catch(() => { }); };
 function onGift(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.mafia) return; IE.mafia.onGift(d.amt, d.nm); }
+O.sendBadminton = function (peer, data) { if (room && peer) room.emit('badminton', Object.assign({ to: peer }, data)).catch(() => { }); };
+function onBadminton(msg) { const d = msg.data || {}; if (msg.sameTab || d.to !== O.mePeer || !IE.arena || !IE.arena.onOnline) return; IE.arena.onOnline(d); }
 O.rejoin = function () { try { if (room && room.reconnect) room.reconnect(); } catch (e) { } };
 O.leave = async function () { try { if (room) await room.leave(); } catch (e) { } location.reload(); };
 

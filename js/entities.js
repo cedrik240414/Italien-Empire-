@@ -327,7 +327,7 @@ IE.makeBoat = function (def) {
     for (const sz of [-0.5, 0.5]) { const tube = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.6, 10), new T.MeshStandardMaterial({ color: 0x111416 })); tube.rotation.z = Math.PI / 2; tube.position.set(L / 2 + 0.4, -0.3, sz); g.add(tube); }
     return { group: outer, L, W, H, bodyMat: hm, prop, sub: true };
   }
-  const dims = { jetski: [3.2, 1.2, 0.8], gommone: [5, 2.2, 0.9], riva: [7.5, 2.4, 1.2], speed: [11, 2.8, 1.4], yacht: [22, 6, 3.2] }[def.kind];
+  const dims = { jetski: [3.2, 1.2, 0.8], gommone: [5, 2.2, 0.9], riva: [7.5, 2.4, 1.2], speed: [11, 2.8, 1.4], yacht: [22, 6, 3.2], megayacht: [34, 9, 4.4], cruise: [52, 12, 7], carrier: [60, 15, 4.4] }[def.kind];
   const [L, W, H] = dims;
   const sh = new T.Shape(); sh.moveTo(-L / 2, -W / 2); sh.lineTo(L * 0.15, -W / 2); sh.quadraticCurveTo(L * 0.45, -W * 0.35, L / 2, 0); sh.quadraticCurveTo(L * 0.45, W * 0.35, L * 0.15, W / 2); sh.lineTo(-L / 2, W / 2); sh.closePath();
   const hullG = new T.ExtrudeGeometry(sh, { depth: H, bevelEnabled: true, bevelSize: Math.min(0.15, W * 0.05), bevelThickness: 0.1, bevelSegments: 2 }); hullG.rotateX(-Math.PI / 2); hullG.translate(0, -H * 0.45, 0);
@@ -344,12 +344,40 @@ IE.makeBoat = function (def) {
   } else if (def.kind === 'speed') {
     const cab = new T.Mesh(new T.BoxGeometry(3.4, 0.7, W * 0.75), glassMat); cab.position.set(0.2, top + 0.3, 0); g.add(cab);
     const deck = new T.Mesh(new T.BoxGeometry(L * 0.7, 0.1, W * 0.85), lam(0xffffff)); deck.position.set(-L * 0.1, top, 0); g.add(deck);
-  } else if (def.kind === 'yacht') {
+  } else if (def.kind === 'yacht' || def.kind === 'megayacht') {
     const d1 = new T.Mesh(new T.BoxGeometry(L * 0.6, 2.2, W * 0.8), lam(0xf6f6f2)); d1.position.set(-L * 0.08, top + 1.1, 0); d1.castShadow = true; g.add(d1);
     const w1 = new T.Mesh(new T.BoxGeometry(L * 0.61, 0.8, W * 0.81), glassMat); w1.position.set(-L * 0.08, top + 1.3, 0); g.add(w1);
     const d2 = new T.Mesh(new T.BoxGeometry(L * 0.35, 1.8, W * 0.65), lam(0xf6f6f2)); d2.position.set(-L * 0.1, top + 3.1, 0); g.add(d2);
     const w2 = new T.Mesh(new T.BoxGeometry(L * 0.36, 0.7, W * 0.66), glassMat); w2.position.set(-L * 0.1, top + 3.3, 0); g.add(w2);
     const mast = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 3, 6), lam(0xdddddd)); mast.position.set(-L * 0.1, top + 5.4, 0); g.add(mast);
+    if (def.kind === 'megayacht') {
+      const d3 = new T.Mesh(new T.BoxGeometry(L * 0.2, 1.6, W * 0.5), lam(0xf6f6f2)); d3.position.set(-L * 0.12, top + 4.8, 0); g.add(d3);
+      const gold = new T.Mesh(new T.BoxGeometry(L * 0.62, 0.25, W * 0.82), lam(def.accent || 0xd6b04a)); gold.position.set(-L * 0.08, top + 0.1, 0); g.add(gold);
+      const pool = new T.Mesh(new T.BoxGeometry(L * 0.14, 0.12, W * 0.4), lam(0x37b6d8)); pool.position.set(L * 0.22, top + 0.08, 0); g.add(pool);
+      const heli = new T.Mesh(new T.CylinderGeometry(W * 0.28, W * 0.28, 0.12, 16), lam(0x2a2d33)); heli.position.set(L * 0.33, top + 0.1, 0); g.add(heli);
+    }
+  } else if (def.kind === 'cruise') {
+    // weißes Kreuzfahrtschiff mit mehreren Decks, Fensterreihen und Schornsteinen
+    for (let d = 0; d < 4; d++) {
+      const dw = W * (0.9 - d * 0.08), dl = L * (0.82 - d * 0.1);
+      const deck = new T.Mesh(new T.BoxGeometry(dl, 1.8, dw), lam(0xffffff)); deck.position.set(-L * 0.02, top + 0.9 + d * 2.0, 0); deck.castShadow = true; g.add(deck);
+      const win = new T.Mesh(new T.BoxGeometry(dl * 1.002, 0.55, dw * 1.004), new T.MeshStandardMaterial({ color: 0x15202e, metalness: 0.3, roughness: 0.4 })); win.position.set(-L * 0.02, top + 0.9 + d * 2.0, 0); g.add(win);
+    }
+    for (const sx of [-1, 1]) { const fun = new T.Mesh(new T.CylinderGeometry(W * 0.12, W * 0.14, 3.4, 14), lam(def.accent || 0x1b3d6e)); fun.position.set(-L * 0.12 + sx * L * 0.06, top + 9.8, 0); g.add(fun); const cap = new T.Mesh(new T.CylinderGeometry(W * 0.13, W * 0.13, 0.5, 14), lam(0xc8101a)); cap.position.set(-L * 0.12 + sx * L * 0.06, top + 11.6, 0); g.add(cap); }
+    const bridge = new T.Mesh(new T.BoxGeometry(L * 0.12, 1.4, W * 0.8), lam(0xeef2f6)); bridge.position.set(L * 0.3, top + 9.1, 0); g.add(bridge);
+  } else if (def.kind === 'carrier') {
+    // Flugzeugträger: flaches graues Deck, Insel-Turm, Markierungen, geparkte Jets
+    const deck = new T.Mesh(new T.BoxGeometry(L * 0.96, 0.5, W * 0.98), lam(0x3c4147)); deck.position.set(0, top + 0.25, 0); deck.castShadow = true; g.add(deck);
+    const strip = new T.Mesh(new T.BoxGeometry(L * 0.8, 0.52, 0.5), lam(0xf4f4f4)); strip.position.set(-L * 0.02, top + 0.27, 0); g.add(strip);
+    for (let i = -2; i <= 2; i++) { const dash = new T.Mesh(new T.BoxGeometry(1.4, 0.53, 0.4), lam(0xf4d24a)); dash.position.set(i * L * 0.15, top + 0.27, W * 0.3); g.add(dash); }
+    const island = new T.Mesh(new T.BoxGeometry(L * 0.1, 3.2, W * 0.18), lam(0x2a2e33)); island.position.set(-L * 0.28, top + 1.9, W * 0.36); g.add(island);
+    const tower = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 2.4, 6), lam(0xb0b4b8)); tower.position.set(-L * 0.28, top + 4.6, W * 0.36); g.add(tower);
+    for (const jx of [L * 0.2, L * 0.02, -L * 0.14]) {
+      const body = new T.Mesh(new T.CylinderGeometry(0.4, 0.5, 5, 10), lam(0x6b7177)); body.rotation.z = Math.PI / 2; body.position.set(jx, top + 0.9, -W * 0.24); g.add(body);
+      const nose = new T.Mesh(new T.ConeGeometry(0.4, 1.6, 10), lam(0x6b7177)); nose.rotation.z = -Math.PI / 2; nose.position.set(jx + 3.1, top + 0.9, -W * 0.24); g.add(nose);
+      const wing = new T.Mesh(new T.BoxGeometry(1.6, 0.14, 4), lam(0x595f65)); wing.position.set(jx, top + 0.85, -W * 0.24); g.add(wing);
+      const tail = new T.Mesh(new T.BoxGeometry(0.12, 1.1, 1), lam(0x595f65)); tail.position.set(jx - 2.2, top + 1.4, -W * 0.24); g.add(tail);
+    }
   } else if (def.kind === 'gommone') {
     for (const sz of [-1, 1]) { const tube = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, L * 0.8, 10), am); tube.rotation.z = Math.PI / 2; tube.position.set(-L * 0.05, top - 0.1, sz * (W / 2 - 0.3)); g.add(tube); }
     const con = new T.Mesh(new T.BoxGeometry(0.8, 0.9, 0.8), lam(0xdddddd)); con.position.set(0, top + 0.4, 0); g.add(con);
@@ -363,7 +391,7 @@ IE.spawnBoat = function (scene, defId, x, z, yaw) {
   const def = IE.boatById[defId], m = IE.makeBoat(def);
   if (def.pack) try { IE.decorateBoat(m, def); } catch (e) { }
   const v = { type: 'boat', def, m, group: m.group, pos: new T.Vector3(x, 0, z), yaw: yaw || 0, speed: 0, steer: 0, pitch: 0, roll: 0,
-    health: def.kind === 'yacht' ? 3000 : def.kind === 'sub' ? 2000 : 900, maxHealth: def.kind === 'yacht' ? 3000 : def.kind === 'sub' ? 2000 : 900, driver: null, dead: false, burn: 0, t: Math.random() * 10, depth: 0, pitch: 0, roll: 0 };
+    health: def.big ? 9000 : def.kind === 'yacht' ? 3000 : def.kind === 'sub' ? 2000 : 900, maxHealth: def.big ? 9000 : def.kind === 'yacht' ? 3000 : def.kind === 'sub' ? 2000 : 900, driver: null, dead: false, burn: 0, t: Math.random() * 10, depth: 0, pitch: 0, roll: 0 };
   m.group.position.copy(v.pos); scene.add(m.group); IE.vehicles.push(v); return v;
 };
 IE.updateBoat = function (v, inp, dt) {
@@ -398,7 +426,7 @@ IE.updateBoat = function (v, inp, dt) {
   v.speed -= v.speed * (inp.brake ? 1.8 : 0.45) * dt;
   v.steer += (st - v.steer) * Math.min(1, dt * 5);
   const as = Math.abs(v.speed);
-  v.yaw -= v.steer * Math.sign(v.speed) * Math.min(as / 3, 1) * (d.kind === 'yacht' ? 0.45 : d.kind === 'jetski' ? 1.6 : 1.0) * dt;
+  v.yaw -= v.steer * Math.sign(v.speed) * Math.min(as / 3, 1) * (d.big ? 0.22 : d.kind === 'yacht' ? 0.45 : d.kind === 'jetski' ? 1.6 : 1.0) * dt;
   const f = IE.fwd(v.yaw), nx = v.pos.x + f.x * v.speed * dt, nz = v.pos.z + f.z * v.speed * dt;
   const ahead = IE.terrainH(nx + f.x * v.m.L * 0.5 * Math.sign(v.speed || 1), nz + f.z * v.m.L * 0.5 * Math.sign(v.speed || 1));
   if (ahead > -0.6) { if (as > 6) v.health -= as * 8; v.speed *= -0.3; }
