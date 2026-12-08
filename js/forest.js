@@ -178,7 +178,7 @@
     if (_bw) _bw(scene);
     if (built) return; built = true;
     try { clearBaseTrees(scene); } catch (e) { console.error('canada clear', e); }
-    try { patchFog(scene); } catch (e) { console.error('canada fog', e); }
+    // Nebel vorerst deaktiviert (auf Wunsch) – patchFog(scene);
     try { buildVillas(scene); } catch (e) { console.error('canada villas', e); }
     try { buildSettlement(scene); } catch (e) { console.error('canada settlement', e); }
     try { buildRoad(scene); } catch (e) { console.error('canada road', e); }
