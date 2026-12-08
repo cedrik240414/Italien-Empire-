@@ -655,7 +655,8 @@ function playerShoot(dt) {
     if (game.ch.boom && k === 0 && game.time - (game.boomT || 0) > 0.18) { game.boomT = game.time; explosion(end.clone(), 3.5); }
     if (hitV) { hitV.health -= w.dmg * 1.4 * dmgMult(); hitV.shotT = game.time; flashHit(); if (hitV.police) setWanted(Math.max(game.wanted, 1)); if (hitV.traffic && hitV.driver === 'npc' && hitV.ai) { hitV.ai.panic = 6; } }
   }
-  flash(muzzle); sfx('shot', w.scope || w.explode ? 1.2 : w.id === 'pistola' ? 0.6 : 0.8);
+  if (IE.gunFX && !(P.veh && (P.veh.type === 'heli' || P.veh.type === 'plane'))) IE.gunFX.shot(w, muzzle);
+  else { flash(muzzle); sfx('shot', w.scope || w.explode ? 1.2 : w.id === 'pistola' ? 0.6 : 0.8); }
   // Passanten in der Nähe geraten in Panik; Schüsse in der Stadt locken Polizei
   let witnesses = 0;
   for (const n of IE.npcs) if (n.kind === 'ped' && !n.dead && n.pos.distanceTo(P.pos) < 40) { n.state = 'flee'; n.timer = 8; n.alert = true; witnesses++; }
@@ -1941,6 +1942,7 @@ function updateCamera(dt) {
     camera.position.copy(e);
     const cp = Math.cos(cam.pitch);
     cam.target.set(e.x + f.x * cp * 10, e.y - Math.sin(cam.pitch) * 10, e.z + f.z * cp * 10);
+    if (IE.gunFX) IE.gunFX.aim(camera);
     camera.lookAt(cam.target);
     underwaterFx();
     return;
@@ -1961,6 +1963,7 @@ function updateCamera(dt) {
   if (P.under) tmpV.y = Math.min(tmpV.y, -0.8);
   else if (tmpV.y < 0.4 && IE.groundH(tmpV.x, tmpV.z) < 0) tmpV.y = 0.4;
   camera.position.copy(tmpV);
+  if (IE.gunFX) IE.gunFX.aim(camera);
   camera.lookAt(cam.target);
   underwaterFx();
 }
@@ -2122,6 +2125,7 @@ function frameBody() {
   if (IE.funAnim) IE.funAnim(dt);
   if (IE.updateAddons) IE.updateAddons(dt);
   IE.waterN.offset.x += dt * 0.004; IE.waterN.offset.y += dt * 0.002;
+  if (IE.gunFX) IE.gunFX.tick(dt);
   updateCamera(dt);
   // Sonne folgt dem Spieler (Schatten)
   sun.position.set(P.pos.x + SUN_DIR.x * 300, P.pos.y + SUN_DIR.y * 300, P.pos.z + SUN_DIR.z * 300); sun.target.position.copy(P.pos);
@@ -2255,6 +2259,6 @@ function startSpectate(r) {
 function stopSpectate() { game.spectate = null; const bar = $('spectBar'); if (bar) bar.style.display = 'none'; }
 IE.startSpectate = startSpectate; IE.stopSpectate = stopSpectate;
 
-window.IEgame = { startSpectate, stopSpectate, explosion, get isTouch() { return isTouch; }, damageNPC, tracer, flash, enterInterior, exitInterior, putInVehicle, setWanted, maxHP, placePlayer, teleportTo, CHEATS, runCheat, openSkins, setFly, spawnAirship, openUpgrades, setAccount, S, P, game, mission, cam, scene, camera, startGame, startMission, startJob, nextStep, failMission, hurtPlayer, addMoney, toast, banner, fmt, saveGame, sfx, closeModals, openPause, updateGunModel, curWeapon, showDialog, IE };
+window.IEgame = { startSpectate, stopSpectate, explosion, get isTouch() { return isTouch; }, damageNPC, tracer, flash, enterInterior, exitInterior, putInVehicle, setWanted, maxHP, placePlayer, teleportTo, CHEATS, runCheat, openSkins, setFly, spawnAirship, openUpgrades, setAccount, S, P, game, mission, cam, scene, camera, startGame, startMission, startJob, nextStep, failMission, hurtPlayer, addMoney, toast, banner, fmt, saveGame, sfx, closeModals, openPause, updateGunModel, curWeapon, showDialog, effects, AU, opts, inp, IE };
 boot();
 })();
