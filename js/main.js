@@ -66,12 +66,15 @@ const canvas = $('c');
 const renderer = new T.WebGLRenderer({ canvas, antialias: opts.gfx !== 'niedrig', powerPreference: 'high-performance' });
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+// Adaptive Performance: skaliert Auflösung & Schatten je nach gemessener FPS (Decke = Nutzer-Einstellung)
+IE.perf = { scale: 1, shadows: true, acc: 0, n: 0, t: 0 };
 function applyGfx() {
-  const pr = opts.gfx === 'hoch' ? Math.min(devicePixelRatio, 2) : opts.gfx === 'mittel' ? Math.min(devicePixelRatio, 1.3) : 0.8;
-  renderer.setPixelRatio(pr);
-  renderer.shadowMap.enabled = opts.gfx !== 'niedrig';
+  const base = opts.gfx === 'hoch' ? Math.min(devicePixelRatio, 2) : opts.gfx === 'mittel' ? Math.min(devicePixelRatio, 1.3) : 0.8;
+  renderer.setPixelRatio(Math.max(0.5, base * IE.perf.scale));
+  const sh = opts.gfx !== 'niedrig' && IE.perf.shadows;
+  renderer.shadowMap.enabled = sh;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  if (sun) { sun.castShadow = opts.gfx !== 'niedrig'; const s = opts.gfx === 'hoch' ? 2048 : 1024; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(s, s); }
+  if (sun) { sun.castShadow = sh; const s = opts.gfx === 'hoch' ? 2048 : 1024; if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(s, s); }
   $('optGfx').textContent = opts.gfx[0].toUpperCase() + opts.gfx.slice(1);
 }
 const scene = new T.Scene();
@@ -2054,6 +2057,12 @@ function frame() {
 }
 function frameBody() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // Adaptive Performance: FPS messen, bei Rucklern Auflösung/Schatten senken, bei flüssigem Lauf wieder anheben
+  { const pf = IE.perf; pf.acc += dt; pf.n++; if (now - pf.t > 2000) { const fps = pf.n / Math.max(0.001, pf.acc); pf.t = now; pf.acc = 0; pf.n = 0;
+    if (game.state === 'play' && !game.paused) {
+      if (fps < 40) { if (pf.scale > 0.55) { pf.scale = Math.max(0.5, pf.scale - 0.2); applyGfx(); } else if (pf.shadows && opts.gfx !== 'niedrig') { pf.shadows = false; applyGfx(); } }
+      else if (fps > 56) { if (!pf.shadows && opts.gfx !== 'niedrig') { pf.shadows = true; applyGfx(); } else if (pf.scale < 1) { pf.scale = Math.min(1, pf.scale + 0.12); applyGfx(); } }
+    } } }
   // Server-Sperre: Nicht-Admins können nicht spielen, solange ein Admin den Server gesperrt hat
   if (IE.serverLocked && !(window.IEaccount && IEaccount.admin)) { const ls = $('lockScreen'); if (ls) ls.hidden = false; try { renderer.render(scene, camera); } catch (e) { } return; }
   else { const ls = $('lockScreen'); if (ls && !ls.hidden) ls.hidden = true; }
