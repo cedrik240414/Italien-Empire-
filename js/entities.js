@@ -6,6 +6,182 @@ const lam = (c, extra) => new T.MeshLambertMaterial(Object.assign({ color: c }, 
 const matCache = {};
 const mc = c => matCache[c] || (matCache[c] = lam(c));
 
+// ---------- Realistische Waffen-Modelle ----------
+const GM = {
+  steel: new T.MeshStandardMaterial({ color: 0x3b3e44, metalness: 0.95, roughness: 0.32 }),
+  dark:  new T.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.6, roughness: 0.48 }),
+  black: new T.MeshStandardMaterial({ color: 0x0d0e11, metalness: 0.35, roughness: 0.62 }),
+  poly:  new T.MeshStandardMaterial({ color: 0x24252b, metalness: 0.15, roughness: 0.72 }),
+  tan:   new T.MeshStandardMaterial({ color: 0x8a7249, metalness: 0.1,  roughness: 0.8 }),
+  wood:  new T.MeshStandardMaterial({ color: 0x5a3b22, metalness: 0.08, roughness: 0.82 }),
+  brass: new T.MeshStandardMaterial({ color: 0xcaa24c, metalness: 0.95, roughness: 0.34 }),
+  scope: new T.MeshStandardMaterial({ color: 0x0a0a0c, metalness: 0.5, roughness: 0.4 }),
+  glass: new T.MeshStandardMaterial({ color: 0x3fa9ff, metalness: 0.2, roughness: 0.1, emissive: 0x16344d, emissiveIntensity: 0.7 }),
+  warh:  new T.MeshStandardMaterial({ color: 0x6b3a1e, metalness: 0.3, roughness: 0.6 }),
+  laser: new T.MeshStandardMaterial({ color: 0x1a2b3a, metalness: 0.7, roughness: 0.3, emissive: 0x00e5ff, emissiveIntensity: 1.0 })
+};
+IE.gunClass = function (id) {
+  return ({ pistola: 'pistol', revolver: 'revolver', deagle: 'pistolBig', mitra: 'smg', uzi: 'smg',
+    pompa: 'shotgun', kampf: 'shotgun', assalto: 'rifle', ak: 'ak', cecchino: 'sniper', heavysniper: 'sniper',
+    minigun: 'minigun', lmg: 'mg', granat: 'launcher', rpg: 'rpg', laser: 'laser',
+    // Pack- & Zusatzwaffen
+    mp7: 'smg', doppelflinte: 'shotgun', g36: 'rifle', jagd: 'sniper',
+    zauberstab: 'wand', avocadowerfer: 'launcher', tnt: 'tnt' })[id] || 'rifle';
+};
+function clsFromLen(len, thick) {
+  if (thick && thick >= 2.4) return len >= 1.1 ? 'minigun' : 'rpg';
+  if (len <= 0.34) return 'pistol';
+  if (len <= 0.5) return 'smg';
+  if (len <= 0.9) return 'rifle';
+  return 'mg';
+}
+// Baut das Waffen-Modell in die Hand (gecacht: nur neu bauen, wenn sich die Klasse ändert)
+IE.buildGun = function (h, cls) {
+  if (!h || !h.gun) return;
+  if (h.gunClass === cls) return;
+  h.gunClass = cls;
+  const gun = h.gun;
+  for (let i = gun.children.length - 1; i >= 0; i--) { const c = gun.children[i]; if (c.userData && c.userData.gunPart) { gun.remove(c); if (c.geometry) c.geometry.dispose(); } }
+  if (!cls || cls === 'none') { h.gunMesh = null; return; }
+  const bx = (w, hh, d, m, x, y, z, rx) => { const o = new T.Mesh(new T.BoxGeometry(w, hh, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; o.castShadow = true; o.userData.gunPart = true; gun.add(o); return o; };
+  // Zylinder entlang z (Lauf): Standard-Y-Achse um 90° kippen
+  const tube = (r1, r2, len, m, x, y, z, seg) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r2, len, seg || 10), m); o.position.set(x, y, z); o.rotation.x = Math.PI / 2; o.castShadow = true; o.userData.gunPart = true; gun.add(o); return o; };
+  const grip = (m, x, y, z, rx) => bx(0.06, 0.15, 0.07, m, x, y, z, rx !== undefined ? rx : 0.33);
+  let main = null;
+  switch (cls) {
+    case 'pistol': {
+      main = bx(0.055, 0.075, 0.26, GM.steel, 0, 0.03, 0.07);   // Schlitten
+      bx(0.05, 0.05, 0.07, GM.dark, 0, 0.03, 0.22);             // Laufmündung
+      bx(0.05, 0.14, 0.085, GM.poly, 0, -0.08, -0.03, 0.3);     // Griff
+      bx(0.052, 0.03, 0.05, GM.dark, 0, -0.01, -0.05);          // Abzugsbügel oben
+      bx(0.018, 0.03, 0.012, GM.black, 0, 0.075, 0.18);         // Korn
+      break; }
+    case 'revolver': {
+      main = bx(0.04, 0.05, 0.3, GM.steel, 0, 0.035, 0.12);     // Lauf
+      tube(0.055, 0.055, 0.09, GM.steel, 0, 0.02, 0.0, 12);     // Trommel
+      bx(0.05, 0.15, 0.08, GM.wood, 0, -0.08, -0.05, 0.42);     // Holzgriff
+      bx(0.05, 0.03, 0.05, GM.dark, 0, -0.01, -0.03);
+      break; }
+    case 'pistolBig': {
+      main = bx(0.07, 0.095, 0.34, GM.steel, 0, 0.035, 0.1);    // großer Schlitten (Desert Eagle)
+      bx(0.055, 0.055, 0.08, GM.dark, 0, 0.035, 0.26);
+      bx(0.06, 0.16, 0.09, GM.dark, 0, -0.09, -0.04, 0.3);
+      bx(0.02, 0.035, 0.012, GM.black, 0, 0.09, 0.22);
+      break; }
+    case 'smg': {
+      main = bx(0.07, 0.11, 0.3, GM.poly, 0, 0.01, 0.05);       // Gehäuse
+      tube(0.022, 0.022, 0.26, GM.steel, 0, 0.03, 0.26);        // Lauf
+      bx(0.055, 0.14, 0.07, GM.dark, 0, -0.11, 0.12);           // Magazin (vor dem Griff)
+      grip(GM.poly, 0, -0.1, -0.08);                            // Griff
+      bx(0.05, 0.03, 0.18, GM.dark, 0, 0.08, 0.0);              // Schiene oben
+      bx(0.05, 0.1, 0.05, GM.black, 0, -0.02, -0.18);           // kurzer Schaft/Bügel
+      break; }
+    case 'rifle': {
+      main = bx(0.065, 0.1, 0.42, GM.poly, 0, 0.0, 0.08);       // Gehäuse + Handschutz
+      tube(0.02, 0.02, 0.4, GM.steel, 0, 0.02, 0.42);          // langer Lauf
+      bx(0.04, 0.045, 0.05, GM.dark, 0, 0.02, 0.62);            // Mündung
+      bx(0.055, 0.17, 0.07, GM.dark, 0, -0.13, 0.06);           // gerades Magazin
+      grip(GM.poly, 0, -0.1, -0.12);
+      bx(0.05, 0.09, 0.22, GM.poly, 0, -0.01, -0.3);            // Schaft
+      bx(0.04, 0.035, 0.26, GM.black, 0, 0.08, 0.1);            // Picatinny-Schiene
+      bx(0.016, 0.04, 0.012, GM.black, 0, 0.11, 0.3);           // Korn
+      break; }
+    case 'ak': {
+      main = bx(0.065, 0.1, 0.4, GM.wood, 0, 0.0, 0.08);        // Holz-Gehäuse (AK-47)
+      tube(0.02, 0.02, 0.44, GM.steel, 0, 0.03, 0.44);
+      bx(0.04, 0.05, 0.06, GM.dark, 0, 0.03, 0.66);
+      // gebogenes Magazin (AK-Banane) aus 3 Segmenten
+      bx(0.055, 0.1, 0.07, GM.dark, 0, -0.1, 0.1, 0.2);
+      bx(0.055, 0.1, 0.07, GM.dark, 0, -0.19, 0.14, 0.5);
+      bx(0.055, 0.08, 0.07, GM.dark, 0, -0.27, 0.2, 0.8);
+      grip(GM.wood, 0, -0.1, -0.1);
+      bx(0.05, 0.09, 0.24, GM.wood, 0, 0.0, -0.3);             // Holzschaft
+      bx(0.05, 0.08, 0.14, GM.steel, 0, 0.06, 0.2);            // Gasrohr
+      break; }
+    case 'shotgun': {
+      main = tube(0.03, 0.03, 0.5, GM.steel, 0, 0.03, 0.26, 12); // dicker Lauf
+      tube(0.035, 0.035, 0.26, GM.dark, 0, -0.02, 0.2, 10);      // Vorderschaft (Pumpe)
+      bx(0.07, 0.11, 0.2, GM.dark, 0, 0.0, -0.02);              // Gehäuse
+      grip(GM.wood, 0, -0.1, -0.1);
+      bx(0.05, 0.11, 0.26, GM.wood, 0, -0.02, -0.3);           // Schaft
+      break; }
+    case 'sniper': {
+      main = bx(0.06, 0.1, 0.5, GM.dark, 0, 0.0, 0.08);        // Gehäuse
+      tube(0.018, 0.018, 0.6, GM.steel, 0, 0.02, 0.5);         // langer dünner Lauf
+      tube(0.03, 0.03, 0.08, GM.dark, 0, 0.02, 0.82, 10);      // Mündungsbremse
+      // Zielfernrohr
+      tube(0.035, 0.035, 0.28, GM.scope, 0, 0.12, 0.12, 12);
+      tube(0.05, 0.05, 0.05, GM.scope, 0, 0.12, 0.27, 12);     // Objektivglocke
+      bx(0.05, 0.03, 0.03, GM.scope, 0, 0.09, 0.0); bx(0.05, 0.03, 0.03, GM.scope, 0, 0.09, 0.24);
+      const lens = new T.Mesh(new T.CircleGeometry(0.04, 12), GM.glass); lens.position.set(0, 0.12, 0.295); lens.userData.gunPart = true; gun.add(lens);
+      grip(GM.poly, 0, -0.1, -0.1);
+      bx(0.05, 0.12, 0.3, GM.poly, 0, -0.02, -0.34);           // Präzisionsschaft
+      // Zweibein
+      bx(0.012, 0.16, 0.012, GM.black, -0.05, -0.1, 0.45, 0.4); bx(0.012, 0.16, 0.012, GM.black, 0.05, -0.1, 0.45, 0.4);
+      break; }
+    case 'mg': {
+      main = bx(0.08, 0.13, 0.46, GM.dark, 0, 0.0, 0.06);      // großes Gehäuse (LMG)
+      tube(0.026, 0.026, 0.5, GM.steel, 0, 0.03, 0.5, 12);
+      tube(0.04, 0.04, 0.08, GM.dark, 0, 0.03, 0.74, 10);
+      bx(0.1, 0.13, 0.14, GM.dark, 0.02, -0.08, 0.1);          // Munitionskasten
+      grip(GM.poly, 0, -0.11, -0.12);
+      bx(0.055, 0.1, 0.24, GM.poly, 0, 0.0, -0.3);             // Schaft
+      bx(0.014, 0.2, 0.014, GM.black, -0.06, -0.12, 0.5, 0.5); bx(0.014, 0.2, 0.014, GM.black, 0.06, -0.12, 0.5, 0.5); // Zweibein
+      break; }
+    case 'minigun': {
+      main = new T.Group(); main.userData.gunPart = true; gun.add(main);
+      // 6 rotierende Läufe um die z-Achse
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, r = 0.05; const b = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.6, 8), GM.steel); b.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.42); b.rotation.x = Math.PI / 2; b.castShadow = true; main.add(b); }
+      tube(0.075, 0.075, 0.12, GM.dark, 0, 0, 0.1, 12);        // Laufkranz vorne
+      bx(0.16, 0.16, 0.26, GM.dark, 0, 0, -0.12);              // Antrieb/Gehäuse
+      bx(0.1, 0.16, 0.14, GM.dark, -0.02, -0.12, -0.14);       // Munitionszufuhr
+      bx(0.07, 0.17, 0.08, GM.poly, 0, -0.14, -0.22, 0.2);     // Griff
+      break; }
+    case 'launcher': {
+      main = tube(0.05, 0.05, 0.36, GM.dark, 0, 0.02, 0.14, 12); // dicker kurzer Lauf
+      tube(0.065, 0.065, 0.06, GM.steel, 0, 0.02, 0.33, 12);    // Mündung
+      bx(0.08, 0.12, 0.16, GM.dark, 0, -0.02, -0.06);          // Gehäuse
+      tube(0.07, 0.07, 0.07, GM.dark, 0, -0.02, 0.02, 10);     // Trommel (Granaten)
+      grip(GM.poly, 0, -0.12, -0.12);
+      bx(0.05, 0.1, 0.18, GM.poly, 0, -0.02, -0.22);           // Schaft
+      break; }
+    case 'rpg': {
+      main = tube(0.055, 0.055, 0.9, GM.dark, 0, 0.0, 0.2, 12); // langes Rohr
+      tube(0.075, 0.075, 0.1, GM.dark, 0, 0.0, -0.28, 12);     // hintere Düse (konisch-ish)
+      // Sprengkopf vorne
+      const warh = new T.Mesh(new T.ConeGeometry(0.07, 0.2, 12), GM.warh); warh.position.set(0, 0, 0.72); warh.rotation.x = Math.PI / 2; warh.castShadow = true; warh.userData.gunPart = true; gun.add(warh);
+      tube(0.05, 0.05, 0.14, GM.warh, 0, 0, 0.6, 10);          // Sprengkopf-Körper
+      grip(GM.poly, 0, -0.12, -0.02);
+      bx(0.03, 0.1, 0.02, GM.black, 0, 0.09, 0.1);             // Visier
+      break; }
+    case 'laser': {
+      main = tube(0.045, 0.06, 0.5, GM.laser, 0, 0.02, 0.2, 12); // Energie-Lauf
+      tube(0.08, 0.08, 0.06, GM.laser, 0, 0.02, 0.0, 12);      // Spule 1
+      tube(0.075, 0.075, 0.05, GM.laser, 0, 0.02, 0.18, 12);   // Spule 2
+      tube(0.03, 0.055, 0.1, GM.glass, 0, 0.02, 0.48, 12);     // Emitter
+      bx(0.07, 0.11, 0.18, GM.dark, 0, -0.02, -0.08);          // Gehäuse
+      grip(GM.dark, 0, -0.12, -0.12);
+      bx(0.06, 0.08, 0.16, GM.laser, 0, -0.08, -0.06);         // Energiezelle
+      break; }
+    case 'wand': {
+      main = tube(0.012, 0.02, 0.5, GM.wood, 0, 0.0, 0.22, 8);  // dünner Zauberstab
+      const tip = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), GM.glass); tip.position.set(0, 0, 0.47); tip.userData.gunPart = true; gun.add(tip); // leuchtende Spitze
+      break; }
+    case 'tnt': {
+      const red = new T.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.1, roughness: 0.8 });
+      main = bx(0.17, 0.17, 0.17, red, 0, 0.0, 0.12);           // roter TNT-Block
+      bx(0.175, 0.05, 0.175, GM.tan, 0, 0.0, 0.12);             // helles Band
+      tube(0.008, 0.008, 0.06, GM.dark, 0, 0.1, 0.12, 6);       // Zündschnur
+      break; }
+    default: {
+      main = bx(0.065, 0.1, 0.4, GM.poly, 0, 0.0, 0.08);
+      tube(0.02, 0.02, 0.4, GM.steel, 0, 0.02, 0.42);
+      grip(GM.poly, 0, -0.1, -0.1);
+      break; }
+  }
+  h.gunMesh = main;
+};
+
 // ---------- Mensch ----------
 const backTexCache = {};
 function backTex(text, color) {
@@ -20,10 +196,13 @@ function backTex(text, color) {
 IE.makeHuman = function (o) {
   const g = new T.Group();
   const box = (w, h, d, c, parent, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mc(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // runde Gliedmaßen (weniger klötzchenhaft)
+  const limb = (rt, rb, len, c, parent, x, y, z) => { const m = new T.Mesh(new T.CylinderGeometry(rt, rb, len, 10), mc(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const ball = (r, c, parent, x, y, z) => { const m = new T.Mesh(new T.SphereGeometry(r, 10, 8), mc(c)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const pivot = (x, y, z) => { const p = new T.Group(); p.position.set(x, y, z); g.add(p); return p; };
   const shoes = o.shoes !== undefined ? o.shoes : 0x1a1a1a, hands = o.hands !== undefined ? o.hands : o.skin;
   const legL = pivot(-0.11, 0.92, 0), legR = pivot(0.11, 0.92, 0);
-  box(0.17, 0.88, 0.2, o.pants, legL, 0, -0.44, 0); box(0.17, 0.88, 0.2, o.pants, legR, 0, -0.44, 0);
+  limb(0.1, 0.082, 0.88, o.pants, legL, 0, -0.44, 0); limb(0.1, 0.082, 0.88, o.pants, legR, 0, -0.44, 0);
   box(0.18, 0.1, 0.28, shoes, legL, 0, -0.87, 0.04); box(0.18, 0.1, 0.28, shoes, legR, 0, -0.87, 0.04);
   if (o.stripe) { box(0.02, 0.86, 0.06, o.stripe, legL, -0.09, -0.44, 0); box(0.02, 0.86, 0.06, o.stripe, legR, 0.09, -0.44, 0); }
   const torso = box(o.female ? 0.42 : 0.48, 0.64, 0.26, o.jacket, g, 0, 1.24, 0);
@@ -33,9 +212,10 @@ IE.makeHuman = function (o) {
   if (o.chain) { box(0.2, 0.025, 0.02, 0xe8c040, g, 0, 1.43, 0.15); box(0.06, 0.07, 0.02, 0xe8c040, g, 0, 1.38, 0.155); }
   if (o.back) { const pl = new T.Mesh(new T.PlaneGeometry(0.4, 0.2), new T.MeshBasicMaterial({ map: backTex(o.back, o.backColor), transparent: true })); pl.position.set(0, 1.36, -0.132); pl.rotation.y = Math.PI; g.add(pl); }
   if (o.pack) box(0.34, 0.42, 0.14, o.packColor !== undefined ? o.packColor : 0x3a4a2a, g, 0, 1.24, -0.2);
-  box(0.1, 0.1, 0.1, o.skin, g, 0, 1.6, 0);
+  limb(0.075, 0.085, 0.13, o.skin, g, 0, 1.6, 0); // runder Hals
+  ball(0.1, o.jacket, g, -0.26, 1.46, 0); ball(0.1, o.jacket, g, 0.26, 1.46, 0); // runde Schultern
   const head = new T.Group(); head.position.set(0, 1.76, 0); g.add(head);
-  box(0.24, 0.27, 0.25, o.skin, head, 0, 0, 0);
+  const hd = new T.Mesh(new T.SphereGeometry(0.5, 16, 12), mc(o.skin)); hd.scale.set(0.25, 0.285, 0.265); hd.castShadow = true; head.add(hd); // runder Kopf
   const hs = o.hairStyle || (o.female ? 'long' : 'short');
   if (hs !== 'none' && o.hat !== 'helmet' && o.hat !== 'space') {
     if (hs === 'mohawk') box(0.06, 0.12, 0.26, o.hair, head, 0, 0.18, -0.01);
@@ -76,16 +256,12 @@ IE.makeHuman = function (o) {
   else if (o.hat === 'crown') { cyl(0.14, 0.14, 0.1, 0xe8c040, 0.19); for (let i = 0; i < 5; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.03, 0.08, 4), mc(0xe8c040)); const a = i / 5 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.12, 0.28, Math.sin(a) * 0.12); head.add(sp); } box(0.04, 0.04, 0.01, 0xc8372d, head, 0, 0.19, 0.142); }
   const armL = pivot(-0.31, 1.52, 0), armR = pivot(0.31, 1.52, 0);
   const sleeve = o.sleeves !== undefined ? o.sleeves : o.jacket;
-  box(0.13, 0.6, 0.15, sleeve, armL, 0, -0.3, 0); box(0.13, 0.6, 0.15, sleeve, armR, 0, -0.3, 0);
-  box(0.11, 0.11, 0.11, hands, armL, 0, -0.64, 0); box(0.11, 0.11, 0.11, hands, armR, 0, -0.64, 0);
+  limb(0.08, 0.07, 0.6, sleeve, armL, 0, -0.3, 0); limb(0.08, 0.07, 0.6, sleeve, armR, 0, -0.3, 0);
+  ball(0.08, hands, armL, 0, -0.63, 0); ball(0.08, hands, armR, 0, -0.63, 0);
   const gun = new T.Group(); gun.position.set(0, -0.66, 0.08); armR.add(gun);
-  const gunMesh = box(0.055, 0.07, 0.3, 0x1c1c22, gun, 0, 0.02, 0.1);     // Lauf (wird je Waffe skaliert)
-  box(0.085, 0.12, 0.18, 0x2c2c33, gun, 0, 0, 0);                         // Gehäuse
-  box(0.03, 0.055, 0.06, 0x101014, gun, 0, 0.105, 0.04);                  // Visier/Kimme
-  box(0.07, 0.17, 0.08, 0x18181d, gun, 0, -0.11, -0.03).rotation.x = 0.42; // Griff
-  box(0.055, 0.15, 0.07, 0x23232c, gun, 0, -0.1, 0.085);                  // Magazin
   gun.visible = false;
-  return { group: g, legL, legR, armL, armR, head, gun, gunMesh, torso };
+  const h = { group: g, legL, legR, armL, armR, head, gun, gunMesh: null, gunClass: null, torso };
+  return h;
 };
 IE.animHuman = function (h, phase, amp, aiming, dead) {
   if (dead) return;
@@ -105,7 +281,8 @@ IE.animHuman = function (h, phase, amp, aiming, dead) {
     h.gun.rotation.x = 0;
   }
 };
-IE.setGunLen = function (h, len, thick) { h.gun.visible = len > 0; if (len > 0) { h.gunMesh.scale.set(thick || 1, thick || 1, len / 0.3); h.gunMesh.position.z = len / 2 - 0.05; } };
+IE.setGunLen = function (h, len, thick) { h.gun.visible = len > 0; if (len > 0) IE.buildGun(h, clsFromLen(len, thick)); };
+IE.setGun = function (h, id) { const show = id && id !== 'faust' && !(IE.weaponById[id] && IE.weaponById[id].melee); h.gun.visible = !!show; if (show) IE.buildGun(h, IE.gunClass(id)); };
 
 // ---------- Autos ----------
 const profiles = {
