@@ -203,9 +203,12 @@ IE.makeHuman = function (o) {
   const shoes = o.shoes !== undefined ? o.shoes : 0x1a1a1a, hands = o.hands !== undefined ? o.hands : o.skin;
   const legL = pivot(-0.11, 0.92, 0), legR = pivot(0.11, 0.92, 0);
   limb(0.1, 0.082, 0.88, o.pants, legL, 0, -0.44, 0); limb(0.1, 0.082, 0.88, o.pants, legR, 0, -0.44, 0);
-  box(0.18, 0.1, 0.28, shoes, legL, 0, -0.87, 0.04); box(0.18, 0.1, 0.28, shoes, legR, 0, -0.87, 0.04);
+  const shoe = (leg) => { box(0.17, 0.1, 0.2, shoes, leg, 0, -0.87, 0.0); const t = ball(0.088, shoes, leg, 0, -0.875, 0.14); t.scale.set(1, 0.85, 1.25); }; // geformter Schuh mit runder Spitze
+  shoe(legL); shoe(legR);
   if (o.stripe) { box(0.02, 0.86, 0.06, o.stripe, legL, -0.09, -0.44, 0); box(0.02, 0.86, 0.06, o.stripe, legR, 0.09, -0.44, 0); }
-  const torso = box(o.female ? 0.42 : 0.48, 0.64, 0.26, o.jacket, g, 0, 1.24, 0);
+  const tw = (o.female ? 0.42 : 0.48) / 2; // ovaler, getaperter Oberkörper (Brust breiter, Taille schmaler)
+  const torso = new T.Mesh(new T.CylinderGeometry(0.5, 0.42, 0.64, 16), mc(o.jacket)); torso.scale.set(tw / 0.5, 1, 0.13 / 0.5); torso.position.set(0, 1.24, 0); torso.castShadow = true; g.add(torso);
+  box(0.14, 0.2, 0.12, o.pants, g, 0, 0.98, 0); // Hüfte/Becken
   box(o.female ? 0.2 : 0.22, 0.5, 0.02, o.shirt, g, 0, 1.28, 0.135);
   if (o.tie !== undefined) box(0.06, 0.38, 0.015, o.tie, g, 0, 1.3, 0.148);
   if (o.bow !== undefined) box(0.14, 0.05, 0.02, o.bow, g, 0, 1.52, 0.15);
@@ -297,8 +300,16 @@ const profiles = {
   cabrio:{ L: 4.3, W: 1.9, r: 0.34, body: [[-2.15,0.3],[2.15,0.3],[2.2,0.62],[0.7,0.8],[-1.7,0.84],[-2.15,0.78]], glass: [[0.72,0.8],[0.28,1.16],[0.18,1.16],[0.6,0.8]] },
   super: { L: 4.5, W: 2.02, r: 0.34, body: [[-2.25,0.28],[2.25,0.28],[2.32,0.5],[0.9,0.76],[0.0,1.12],[-1.0,1.12],[-2.2,0.8],[-2.26,0.7]], glass: [[0.86,0.79],[0.02,1.07],[-0.96,1.07],[-2.0,0.83]] }
 };
-const glassMat = new T.MeshStandardMaterial({ color: 0x1c2630, metalness: 0.7, roughness: 0.15 });
-const tireMat = lam(0x161616), rimMat = new T.MeshStandardMaterial({ color: 0xc9c9c9, metalness: 0.9, roughness: 0.3 });
+// Umgebungs-Reflexion für Lack/Glas/Chrom (Himmel oben, Boden unten) – macht Autos realistisch glänzend
+function makeEnvCube() {
+  const s = 64, paint = (top, bot) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, top); gr.addColorStop(1, bot); x.fillStyle = gr; x.fillRect(0, 0, s, s); return c; };
+  const sd = () => paint('#aecbe6', '#cdbf9f'); // Horizont: Himmel oben, Land unten
+  const tex = new T.CubeTexture([sd(), sd(), paint('#7ea8cf', '#b9d4ea'), paint('#8e846a', '#5f5744'), sd(), sd()]);
+  tex.needsUpdate = true; if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding; return tex;
+}
+const ENV = makeEnvCube();
+const glassMat = new T.MeshStandardMaterial({ color: 0x141b24, metalness: 0.85, roughness: 0.08, envMap: ENV, envMapIntensity: 1.1 });
+const tireMat = lam(0x161616), rimMat = new T.MeshStandardMaterial({ color: 0xcfcfcf, metalness: 0.95, roughness: 0.22, envMap: ENV, envMapIntensity: 1.0 });
 const headMat = new T.MeshBasicMaterial({ color: 0xfff6dc }), tailMat = new T.MeshBasicMaterial({ color: 0xc8100e });
 const geoCache = {};
 function extr(pts, depth, bevel) {
@@ -329,7 +340,7 @@ IE.makeCar = function (kind, color, police) {
     const glassBig = P.glass.map(q => [gc[0] + (q[0] - gc[0]) * 1.05, gc[1] + (q[1] - gc[1]) * 1.05]);
     geoCache[key] = { lower: extr(clipY(P.body, belt + 0.02, false), P.W - 0.12, 0.06), upper: extr(clipY(P.body, belt - 0.02, true), cabW - 0.06, 0.03), glass: extr(glassBig, cabW + 0.03, 0) };
   }
-  const bodyMat = new T.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.35 });
+  const bodyMat = new T.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.28, envMap: ENV, envMapIntensity: 0.85 });
   const body = new T.Mesh(geoCache[key].lower, bodyMat); body.castShadow = true; g.add(body);
   if (kind !== 'cabrio') { const up = new T.Mesh(geoCache[key].upper, bodyMat); up.castShadow = true; g.add(up); }
   const glass = new T.Mesh(geoCache[key].glass, glassMat); g.add(glass);
