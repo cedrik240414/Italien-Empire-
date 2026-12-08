@@ -10,13 +10,25 @@
   window.addEventListener('keydown', function (e) {
     const k = (e.key || '').toLowerCase(), code = e.code || '';
     const ctrl = e.ctrlKey, shift = e.shiftKey, meta = e.metaKey; // meta = ⌘ auf Mac
+    const inField = e.target && e.target.closest && e.target.closest('input, textarea, select');
     const block =
       code === 'F12' || k === 'f12' ||
       ((ctrl || meta) && shift && (k === 'i' || k === 'j' || k === 'c' || code === 'KeyI' || code === 'KeyJ' || code === 'KeyC')) ||
       ((ctrl || meta) && (k === 'u' || code === 'KeyU')) ||              // Quelltext anzeigen
+      ((ctrl || meta) && (k === 's' || code === 'KeyS')) ||             // Seite speichern
+      ((ctrl || meta) && (k === 'p' || code === 'KeyP')) ||             // Drucken (PDF)
+      (!inField && (ctrl || meta) && (k === 'a' || k === 'c' || code === 'KeyA' || code === 'KeyC')) || // Alles markieren / kopieren
       (meta && e.altKey && (k === 'i' || k === 'j' || k === 'c' || k === 'u')); // Safari/Chrome Mac
     if (block) { e.preventDefault(); e.stopPropagation(); return false; }
   }, { capture: true });
+
+  // Kopieren / Ausschneiden / Markieren außerhalb von Eingabefeldern unterbinden
+  ['copy', 'cut', 'selectstart', 'dragstart'].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+      e.preventDefault();
+    }, { capture: true });
+  });
 
   // Sanfter Hinweis, wenn die DevTools (angedockt) offen erkannt werden.
   // Nur auf Nicht-Touch-Geräten und mit großzügiger Schwelle, um Fehlalarme zu vermeiden.

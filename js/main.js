@@ -65,7 +65,7 @@ async function cloudPull() {
 const canvas = $('c');
 const renderer = new T.WebGLRenderer({ canvas, antialias: opts.gfx !== 'niedrig', powerPreference: 'high-performance' });
 renderer.outputEncoding = T.sRGBEncoding;
-renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
 function applyGfx() {
   const pr = opts.gfx === 'hoch' ? Math.min(devicePixelRatio, 2) : opts.gfx === 'mittel' ? Math.min(devicePixelRatio, 1.3) : 0.8;
   renderer.setPixelRatio(pr);
@@ -77,13 +77,14 @@ function applyGfx() {
 const scene = new T.Scene();
 scene.fog = new T.Fog(0xd5d2c8, 500, 3200);
 const camera = new T.PerspectiveCamera(62, 1, 0.3, 14000);
-const hemi = new T.HemisphereLight(0xcfe3ff, 0x8a7b5a, 0.6); scene.add(hemi);
-const sun = new T.DirectionalLight(0xfff0d6, 1.15);
+const hemi = new T.HemisphereLight(0xcfe3ff, 0x8a7b5a, 0.48); scene.add(hemi);
+const sun = new T.DirectionalLight(0xfff2da, 1.5);
 const SUN_DIR = new T.Vector3(-0.5, 0.45, 0.6).normalize();
-sun.shadow.camera.left = -70; sun.shadow.camera.right = 70; sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
-sun.shadow.camera.near = 10; sun.shadow.camera.far = 600; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+sun.shadow.camera.left = -110; sun.shadow.camera.right = 110; sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
+sun.shadow.camera.near = 8; sun.shadow.camera.far = 820; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun); scene.add(sun.target);
-const ambient = new T.AmbientLight(0xffffff, 0.12); scene.add(ambient);
+const ambient = new T.AmbientLight(0xffffff, 0.1); scene.add(ambient);
 IE.lights = { hemi, sun, ambient, sunColorDay: 0xfff0d6, hemiSky: 0xcfe3ff, hemiGround: 0x8a7b5a };
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
@@ -2124,7 +2125,7 @@ function frameBody() {
   IE.markers.forEach(m => m.rotation.y += dt);
   if (IE.funAnim) IE.funAnim(dt);
   if (IE.updateAddons) IE.updateAddons(dt);
-  IE.waterN.offset.x += dt * 0.004; IE.waterN.offset.y += dt * 0.002;
+  IE.waterN.offset.x += dt * 0.006; IE.waterN.offset.y += dt * 0.0035;
   if (IE.gunFX) IE.gunFX.tick(dt);
   updateCamera(dt);
   // Sonne folgt dem Spieler (Schatten)
