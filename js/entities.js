@@ -202,23 +202,19 @@ IE.makeHuman = function (o) {
   const pivot = (x, y, z) => { const p = new T.Group(); p.position.set(x, y, z); g.add(p); return p; };
   const shoes = o.shoes !== undefined ? o.shoes : 0x1a1a1a, hands = o.hands !== undefined ? o.hands : o.skin;
   const legL = pivot(-0.11, 0.92, 0), legR = pivot(0.11, 0.92, 0);
-  limb(0.1, 0.082, 0.88, o.pants, legL, 0, -0.44, 0); limb(0.1, 0.082, 0.88, o.pants, legR, 0, -0.44, 0);
-  const shoe = (leg) => { box(0.17, 0.1, 0.2, shoes, leg, 0, -0.87, 0.0); const t = ball(0.088, shoes, leg, 0, -0.875, 0.14); t.scale.set(1, 0.85, 1.25); }; // geformter Schuh mit runder Spitze
-  shoe(legL); shoe(legR);
+  box(0.17, 0.88, 0.2, o.pants, legL, 0, -0.44, 0); box(0.17, 0.88, 0.2, o.pants, legR, 0, -0.44, 0);
+  box(0.18, 0.1, 0.28, shoes, legL, 0, -0.87, 0.04); box(0.18, 0.1, 0.28, shoes, legR, 0, -0.87, 0.04);
   if (o.stripe) { box(0.02, 0.86, 0.06, o.stripe, legL, -0.09, -0.44, 0); box(0.02, 0.86, 0.06, o.stripe, legR, 0.09, -0.44, 0); }
-  const tw = (o.female ? 0.42 : 0.48) / 2; // ovaler, getaperter Oberkörper (Brust breiter, Taille schmaler)
-  const torso = new T.Mesh(new T.CylinderGeometry(0.5, 0.42, 0.64, 16), mc(o.jacket)); torso.scale.set(tw / 0.5, 1, 0.13 / 0.5); torso.position.set(0, 1.24, 0); torso.castShadow = true; g.add(torso);
-  box(0.14, 0.2, 0.12, o.pants, g, 0, 0.98, 0); // Hüfte/Becken
+  const torso = box(o.female ? 0.42 : 0.48, 0.64, 0.26, o.jacket, g, 0, 1.24, 0);
   box(o.female ? 0.2 : 0.22, 0.5, 0.02, o.shirt, g, 0, 1.28, 0.135);
   if (o.tie !== undefined) box(0.06, 0.38, 0.015, o.tie, g, 0, 1.3, 0.148);
   if (o.bow !== undefined) box(0.14, 0.05, 0.02, o.bow, g, 0, 1.52, 0.15);
   if (o.chain) { box(0.2, 0.025, 0.02, 0xe8c040, g, 0, 1.43, 0.15); box(0.06, 0.07, 0.02, 0xe8c040, g, 0, 1.38, 0.155); }
   if (o.back) { const pl = new T.Mesh(new T.PlaneGeometry(0.4, 0.2), new T.MeshBasicMaterial({ map: backTex(o.back, o.backColor), transparent: true })); pl.position.set(0, 1.36, -0.132); pl.rotation.y = Math.PI; g.add(pl); }
   if (o.pack) box(0.34, 0.42, 0.14, o.packColor !== undefined ? o.packColor : 0x3a4a2a, g, 0, 1.24, -0.2);
-  limb(0.075, 0.085, 0.13, o.skin, g, 0, 1.6, 0); // runder Hals
-  ball(0.1, o.jacket, g, -0.26, 1.46, 0); ball(0.1, o.jacket, g, 0.26, 1.46, 0); // runde Schultern
+  box(0.1, 0.1, 0.1, o.skin, g, 0, 1.6, 0);
   const head = new T.Group(); head.position.set(0, 1.76, 0); g.add(head);
-  const hd = new T.Mesh(new T.SphereGeometry(0.5, 16, 12), mc(o.skin)); hd.scale.set(0.25, 0.285, 0.265); hd.castShadow = true; head.add(hd); // runder Kopf
+  box(0.24, 0.27, 0.25, o.skin, head, 0, 0, 0);
   const hs = o.hairStyle || (o.female ? 'long' : 'short');
   if (hs !== 'none' && o.hat !== 'helmet' && o.hat !== 'space') {
     if (hs === 'mohawk') box(0.06, 0.12, 0.26, o.hair, head, 0, 0.18, -0.01);
@@ -259,8 +255,8 @@ IE.makeHuman = function (o) {
   else if (o.hat === 'crown') { cyl(0.14, 0.14, 0.1, 0xe8c040, 0.19); for (let i = 0; i < 5; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.03, 0.08, 4), mc(0xe8c040)); const a = i / 5 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.12, 0.28, Math.sin(a) * 0.12); head.add(sp); } box(0.04, 0.04, 0.01, 0xc8372d, head, 0, 0.19, 0.142); }
   const armL = pivot(-0.31, 1.52, 0), armR = pivot(0.31, 1.52, 0);
   const sleeve = o.sleeves !== undefined ? o.sleeves : o.jacket;
-  limb(0.08, 0.07, 0.6, sleeve, armL, 0, -0.3, 0); limb(0.08, 0.07, 0.6, sleeve, armR, 0, -0.3, 0);
-  ball(0.08, hands, armL, 0, -0.63, 0); ball(0.08, hands, armR, 0, -0.63, 0);
+  box(0.13, 0.6, 0.15, sleeve, armL, 0, -0.3, 0); box(0.13, 0.6, 0.15, sleeve, armR, 0, -0.3, 0);
+  box(0.11, 0.11, 0.11, hands, armL, 0, -0.64, 0); box(0.11, 0.11, 0.11, hands, armR, 0, -0.64, 0);
   const gun = new T.Group(); gun.position.set(0, -0.66, 0.08); armR.add(gun);
   gun.visible = false;
   const h = { group: g, legL, legR, armL, armR, head, gun, gunMesh: null, gunClass: null, torso };

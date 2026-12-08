@@ -382,19 +382,9 @@ IE.buildWorld = function (scene) {
     }
     g.putImageData(img, 0, 0);
   }, [300, 300]);
-  const waterMat = new T.MeshPhongMaterial({
-    color: 0x12536e, specular: 0xcdecff, shininess: 180, normalMap: waterN, normalScale: new T.Vector2(0.55, 0.55), transparent: true, opacity: 0.9, side: T.DoubleSide
-  });
-  // Fresnel: Wasser spiegelt den Himmel an flachen Blickwinkeln (realistische Tiefe)
-  try {
-    waterMat.onBeforeCompile = function (sh) {
-      sh.uniforms.uSky = { value: new T.Color(0x8fbfe0) };
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uSky;')
-        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n float wFres = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize(normal)), 0.0, 1.0), 3.0);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, uSky, wFres * 0.55);\n gl_FragColor.a = mix(gl_FragColor.a, 1.0, wFres * 0.6);');
-    };
-  } catch (e) { }
-  const water = new T.Mesh(new T.PlaneGeometry(18000, 18000), waterMat);
+  const water = new T.Mesh(new T.PlaneGeometry(18000, 18000), new T.MeshPhongMaterial({
+    color: 0x1b6f93, specular: 0xffffff, shininess: 120, normalMap: waterN, normalScale: new T.Vector2(0.35, 0.35), transparent: true, opacity: 0.88, side: T.DoubleSide
+  }));
   water.rotation.x = -Math.PI / 2; water.position.y = 0; scene.add(water); IE.water = water; IE.waterN = waterN;
 
   // Straßenbänder

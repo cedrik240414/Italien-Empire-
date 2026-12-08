@@ -2134,7 +2134,7 @@ function frameBody() {
   IE.markers.forEach(m => m.rotation.y += dt);
   if (IE.funAnim) IE.funAnim(dt);
   if (IE.updateAddons) IE.updateAddons(dt);
-  IE.waterN.offset.x += dt * 0.006; IE.waterN.offset.y += dt * 0.0035;
+  IE.waterN.offset.x += dt * 0.004; IE.waterN.offset.y += dt * 0.002;
   if (IE.gunFX) IE.gunFX.tick(dt);
   updateCamera(dt);
   // Sonne folgt dem Spieler (Schatten)
