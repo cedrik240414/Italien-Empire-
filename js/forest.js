@@ -13,18 +13,20 @@
   function box(p, w, h, d, c, x, y, z) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
   function cone(p, r, h, c, x, y, z, s) { const m = new T.Mesh(new T.ConeGeometry(r, h, s || 9), lam(c)); m.position.set(x, y, z); p.add(m); return m; }
 
-  // Zone (Fog-Radius) & Straßenverlauf – deckt das GANZE Schneeplateau ab
-  const REG = { x: 650, z: -5100 };
-  const RADIUS = 3400;
-  const SKI = { x: -500, z: -5200, r: 260 };                      // Skipiste freihalten
-  // Waldfläche (das ganze verschneite Plateau)
-  const AREA = { x0: -1150, x1: 2550, z0: -6550, z1: -3700 };
-  const WAY = [[-850, -5550], [-350, -5380], [250, -5200], [850, -5000], [1450, -4780], [2050, -4520]];
-  const VILLAS = [[-900, -6050], [-640, -6150], [-780, -5820], [-500, -5950]];
-  const RUINS = [[1990, -4450], [2090, -4300], [1880, -4330], [2010, -4600], [2160, -4500]];
+  // Zone (Fog-Radius) & Straßenverlauf – Schneehang östlich der Küstenstraße (nahe Stadt)
+  const REG = { x: 1500, z: -2300 };
+  const RADIUS = 2100;
+  const SKI = { x: -500, z: -5200, r: 260 };                      // Skipiste freihalten (weit weg)
+  // Waldfläche (Schneehang, nördlich/östlich der Küste)
+  const AREA = { x0: 350, x1: 3000, z0: -3600, z1: -1300 };
+  const WAY = [[850, -3250], [1150, -2900], [1550, -2550], [2050, -2250], [2650, -2050]];
+  const VILLAS = [[700, -3250], [950, -3300], [800, -3050], [1050, -3100]];
+  const RUINS = [[2650, -2050], [2800, -1900], [2550, -2250], [2750, -2250], [2600, -1800]];
 
   // ---------- Große Tanne (mit hohem Stamm – man passt drunter) ----------
+  function waterAt(x, z) { try { return IE.terrainH(x, z) < 3; } catch (e) { return false; } }
   function pine(scene, x, z, s) {
+    if (waterAt(x, z)) return false;                               // keine Tanne im Meer
     const y = gh(x, z); if (y < 2 || y > 90) return false;
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.random() * 6.283;
     const trunkH = 2.2 * s;                                   // freier Stamm – Spieler passt drunter
@@ -68,7 +70,7 @@
     while (ct < 120 && ctries < 2000) {
       ctries++;
       const cx = A.x0 + Math.random() * W, cz = A.z0 + Math.random() * D;
-      if (distToRoad(cx, cz) < 22 || inSki(cx, cz)) continue;
+      if (distToRoad(cx, cz) < 22 || inSki(cx, cz) || waterAt(cx, cz)) continue;
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - cx, b.z - cz) < b.r + 18) { near = true; break; } }
       if (near) continue;
       clusters.push({ x: cx, z: cz, spread: 15 + Math.random() * 18 }); ct++;
