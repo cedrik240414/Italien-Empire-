@@ -24,42 +24,19 @@
   const VILLAS = [[150, -1720], [-150, -1930], [600, -1715], [900, -2090]];
   const RUINS = [[1000, -2150], [940, -2040], [1050, -2200], [900, -1940], [1010, -1850]];
 
-  // ---------- Echte Oberfläche per Raycast + schnelles Höhen-Raster ----------
-  let _terr = null, _ray = null; const _down = new T.Vector3(0, -1, 0), _org = new T.Vector3();
-  function findTerrain(scene) {
-    if (_terr) return _terr;
-    let best = 0, m = null;
-    scene.traverse(o => {
-      if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
-        const n = o.geometry.attributes.position.count;
-        if (n > best && o !== IE.water) { best = n; m = o; }
-      }
-    });
-    _terr = m; _ray = new T.Raycaster(); return m;
+  // ---------- Echte Oberfläche (billig): terrainH gilt NUR innerhalb der Gelände-Mesh ----------
+  // Außerhalb der Mesh-Bounding-Box (offenes Meer) klemmt terrainH fälschlich auf die Randhöhe –
+  // dort ist in Wahrheit Wasser. Deshalb: innerhalb der Box = terrainH, außerhalb = Wasser.
+  let BB = null;
+  function bbox() {
+    if (BB) return BB;
+    try { const geo = IE.terrain.geometry; if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox; BB = { x0: b.min.x + 3, x1: b.max.x - 3, z0: b.min.z + 3, z1: b.max.z - 3 }; }
+    catch (e) { BB = { x0: -2147, x1: 2147, z0: -2347, z1: 2397 }; }
+    return BB;
   }
-  function rayY(scene, x, z) {
-    const t = findTerrain(scene); if (!t) return null;
-    _org.set(x, 3000, z); _ray.set(_org, _down);
-    const h = _ray.intersectObject(t, false); return h.length ? h[0].point.y : null;
-  }
-  // Höhen-Raster über das Kandidatengebiet (einmalig, schnelle Lookups danach)
-  const GX0 = -500, GX1 = 2100, GZ0 = -2320, GZ1 = -1560, GS = 25;
-  const GNX = Math.round((GX1 - GX0) / GS) + 1, GNZ = Math.round((GZ1 - GZ0) / GS) + 1;
-  let grid = null;
-  function buildGrid(scene) {
-    grid = new Float32Array(GNX * GNZ);
-    for (let j = 0; j < GNZ; j++) for (let i = 0; i < GNX; i++) {
-      const y = rayY(scene, GX0 + i * GS, GZ0 + j * GS);
-      grid[j * GNX + i] = (y == null) ? -99 : y;
-    }
-  }
-  function landY(x, z) {                                  // bilineare Höhe aus Raster
-    if (!grid || x < GX0 || x > GX1 || z < GZ0 || z > GZ1) return -99;
-    const fx = (x - GX0) / GS, fz = (z - GZ0) / GS;
-    const i = Math.min(GNX - 2, fx | 0), j = Math.min(GNZ - 2, fz | 0);
-    const tx = fx - i, tz = fz - j;
-    const a = grid[j * GNX + i], b = grid[j * GNX + i + 1], c = grid[(j + 1) * GNX + i], d = grid[(j + 1) * GNX + i + 1];
-    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  function landY(x, z) {
+    const b = bbox(); if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return -99;
+    try { return IE.terrainH(x, z); } catch (e) { return -99; }
   }
   function onLand(x, z, minH, ring) {                    // echtes, trockenes Land mit Rand zum Wasser
     if (landY(x, z) < minH) return false;
@@ -226,7 +203,7 @@
   IE.buildWorld = function (scene) {
     if (_bw) _bw(scene);
     if (built) return; built = true;
-    try { findTerrain(scene); buildGrid(scene); } catch (e) { console.error('canada grid', e); }
+    try { bbox(); } catch (e) { console.error('canada bbox', e); }
     try { clearBaseTrees(scene); } catch (e) { console.error('canada clear', e); }
     // Nebel vorerst deaktiviert (auf Wunsch) – patchFog(scene);
     try { buildVillas(scene); } catch (e) { console.error('canada villas', e); }

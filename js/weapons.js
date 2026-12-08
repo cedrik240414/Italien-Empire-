@@ -23,8 +23,9 @@
     return w.auto ? 'smg' : 'rifle';
   }
 
-  const RECOIL = { pistol: 0.011, pistolBig: 0.017, smg: 0.006, rifle: 0.0095, shotgun: 0.030, sniper: 0.045, mg: 0.009, minigun: 0.003, rocket: 0.034, laser: 0.004 };
-  const SHAKE = { pistol: 0.020, pistolBig: 0.060, smg: 0.018, rifle: 0.038, shotgun: 0.090, sniper: 0.130, mg: 0.050, minigun: 0.014, rocket: 0.240, laser: 0.020 };
+  // Rückstoß bewusst dezent (nur „ein bisschen realistischer", gut steuerbar)
+  const RECOIL = { pistol: 0.0040, pistolBig: 0.0060, smg: 0.0022, rifle: 0.0034, shotgun: 0.0110, sniper: 0.0160, mg: 0.0032, minigun: 0.0011, rocket: 0.0120, laser: 0.0015 };
+  const SHAKE = { pistol: 0.011, pistolBig: 0.030, smg: 0.010, rifle: 0.020, shotgun: 0.048, sniper: 0.070, mg: 0.027, minigun: 0.008, rocket: 0.130, laser: 0.011 };
   const VOL = { pistol: 0.7, pistolBig: 0.95, smg: 0.6, rifle: 0.85, shotgun: 1.05, sniper: 1.25, mg: 0.9, minigun: 0.5, rocket: 1.3, laser: 0.75 };
   const SND = {
     pistol: { hp: 650, crk: 0.75, bodyF: 1500, bodyG: 0.5, bLen: 0.1, thF: 170, tail: 0.1 },
@@ -135,7 +136,7 @@
       this.audio(key, VOL[key] || 0.8);
       this.flashBig(muzzle, w, key);
       const kp = (RECOIL[key] || 0.01) * ads;
-      this.rPitch = Math.min(0.16, this.rPitch + kp);
+      this.rPitch = Math.min(0.06, this.rPitch + kp);
       this.rYaw += (Math.random() - 0.5) * kp * 0.8;
       this.shake = Math.max(this.shake, (SHAKE[key] || 0.03) * (ads < 1 ? 0.6 : 1));
       if (key !== 'rocket' && key !== 'laser') this.ejectCasing(muzzle, key === 'shotgun');
