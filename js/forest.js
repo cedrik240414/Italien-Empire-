@@ -60,6 +60,16 @@
   function distToRoad(x, z) { let m = 1e9; for (const p of roadPts) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < m) m = d; } return Math.sqrt(m); }
 
   function inSki(x, z) { return Math.hypot(x - SKI.x, z - SKI.z) < SKI.r; }
+  // Rennstrecke, Flachzonen & Spielstraßen aussparen
+  function blockedSpot(x, z, m) {
+    m = m || 0;
+    try { if (IE.nearRoad && IE.nearRoad(x, z)) return true; } catch (e) {}
+    const fz = IE.flatZones || [];
+    for (const f of fz) { if (Math.abs(x - f.x) < f.hw + 90 + m && Math.abs(z - f.z) < f.hd + 90 + m) return true; }
+    const tr = IE.track;
+    if (tr && Math.abs(x - tr.x) < tr.hw + 100 + m && Math.abs(z - tr.z) < tr.hd + 100 + m) return true;
+    return false;
+  }
 
   // ---------- Wald (dichte Haine über das ganze Plateau; keine auf Straße/Gebäuden/Piste) ----------
   function buildForest(scene) {
@@ -70,7 +80,7 @@
     while (ct < 120 && ctries < 2000) {
       ctries++;
       const cx = A.x0 + Math.random() * W, cz = A.z0 + Math.random() * D;
-      if (distToRoad(cx, cz) < 22 || inSki(cx, cz) || waterAt(cx, cz)) continue;
+      if (distToRoad(cx, cz) < 22 || inSki(cx, cz) || waterAt(cx, cz) || blockedSpot(cx, cz)) continue;
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - cx, b.z - cz) < b.r + 18) { near = true; break; } }
       if (near) continue;
       clusters.push({ x: cx, z: cz, spread: 15 + Math.random() * 18 }); ct++;
@@ -83,7 +93,7 @@
       const dz = (Math.random() + Math.random() - 1) * c.spread;
       const x = c.x + dx, z = c.z + dz;
       if (x < A.x0 || x > A.x1 || z < A.z0 || z > A.z1) continue;
-      if (distToRoad(x, z) < 11 || inSki(x, z)) continue;            // Straße & Piste frei
+      if (distToRoad(x, z) < 11 || inSki(x, z) || blockedSpot(x, z)) continue;  // Straße, Piste & Rennstrecke frei
       let near = false; for (const b of blockers) { if (Math.hypot(b.x - x, b.z - z) < b.r) { near = true; break; } }
       if (near) continue;
       if (pine(scene, x, z, 2.3 + Math.random() * 1.5)) n++;
@@ -137,13 +147,19 @@
   }
 
   // ---------- Kleine Grundkarten-Bäume im Gebiet ausblenden ----------
+  function isBaseTree(o) {
+    const mat = o.material;
+    if (mat && (mat.map || mat.transparent)) return false;         // Häuser-Fassaden & Wolken nie
+    if (o.instanceColor) return true;                              // Laub (cyp/pine/round), auch winterlich getönt
+    const c = mat && mat.color;                                    // Stämme: braun 0x5a4330
+    return !!(c && Math.abs(c.r - 0x5a / 255) < 0.04 && Math.abs(c.g - 0x43 / 255) < 0.04 && Math.abs(c.b - 0x30 / 255) < 0.04);
+  }
   function clearBaseTrees(scene) {
     const A = AREA, m4 = new T.Matrix4(), ps = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
     const hide = new T.Matrix4().makeScale(0, 0, 0);
     scene.traverse(o => {
       if (!o.isInstancedMesh || !o.instanceMatrix || typeof o.getMatrixAt !== 'function') return;
-      const mat = o.material;
-      if (mat && (mat.map || mat.transparent)) return;             // Häuser-Fassaden & Wolken auslassen
+      if (!isBaseTree(o)) return;                                  // nur echte Bäume, keine Reifenstapel/Deko
       let changed = false;
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m4); m4.decompose(ps, q, sc);
