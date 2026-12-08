@@ -136,32 +136,38 @@
     Object.defineProperty(f, 'near', { configurable: true, get() { return fogAmt > 0.01 ? nf * (1 - fogAmt) + Math.min(nf, FOGNEAR) * fogAmt : nf; }, set(v) { nf = v; } });
   }
 
+  // ---------- Kleine Grundkarten-Bäume im Gebiet ausblenden ----------
+  function clearBaseTrees(scene) {
+    const A = AREA, m4 = new T.Matrix4(), ps = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
+    const hide = new T.Matrix4().makeScale(0, 0, 0);
+    scene.traverse(o => {
+      if (!o.isInstancedMesh || !o.instanceMatrix || typeof o.getMatrixAt !== 'function') return;
+      const mat = o.material;
+      if (mat && (mat.map || mat.transparent)) return;             // Häuser-Fassaden & Wolken auslassen
+      let changed = false;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m4); m4.decompose(ps, q, sc);
+        if (ps.y > 250) continue;                                  // nichts hoch oben
+        if (ps.x > A.x0 - 50 && ps.x < A.x1 + 50 && ps.z > A.z0 - 50 && ps.z < A.z1 + 50) {
+          o.setMatrixAt(i, hide); changed = true;
+        }
+      }
+      if (changed) o.instanceMatrix.needsUpdate = true;
+    });
+  }
+
   // ---------- Einhängen ----------
   const _bw = IE.buildWorld;
   IE.buildWorld = function (scene) {
     if (_bw) _bw(scene);
     if (built) return; built = true;
+    try { clearBaseTrees(scene); } catch (e) { console.error('canada clear', e); }
     try { patchFog(scene); } catch (e) { console.error('canada fog', e); }
     try { buildVillas(scene); } catch (e) { console.error('canada villas', e); }
     try { buildSettlement(scene); } catch (e) { console.error('canada settlement', e); }
     try { buildRoad(scene); } catch (e) { console.error('canada road', e); }
     try { buildForest(scene); } catch (e) { console.error('canada forest', e); }
   };
-  // ---------- TEMP: Koordinaten-Anzeige (zum genauen Platzieren) ----------
-  let dbg = null;
-  function showCoords(p) {
-    if (!dbg) {
-      dbg = document.createElement('div');
-      dbg.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99999;' +
-        'background:rgba(0,0,0,.75);color:#8fffa8;font:bold 20px monospace;padding:8px 14px;border-radius:10px;' +
-        'pointer-events:none;text-align:center;border:2px solid #2f9b4e;';
-      document.body.appendChild(dbg);
-    }
-    const d = Math.round(Math.hypot(p.pos.x - REG.x, p.pos.z - REG.z));
-    dbg.innerHTML = 'X ' + Math.round(p.pos.x) + ' &nbsp; Z ' + Math.round(p.pos.z) +
-      '<br><span style="color:#ffd37a;font-size:14px">Wald-Mitte: X ' + REG.x + ' Z ' + REG.z + ' (' + d + 'm entfernt)</span>';
-  }
-
   const _eu = IE.extraUpdate;
   IE.extraUpdate = function (dt) {
     if (_eu) _eu.call(this, dt);
@@ -169,7 +175,6 @@
     const p = P(); const d = Math.hypot(p.pos.x - REG.x, p.pos.z - REG.z);
     const target = (d < RADIUS && !IE.onMoon) ? 1 : 0;
     fogAmt += (target - fogAmt) * Math.min(1, dt * 1.2);
-    try { showCoords(p); } catch (e) {}
   };
   CA.region = () => ({ x: REG.x, z: REG.z, r: RADIUS, road: roadPts.length, fogAmt });
 })();
