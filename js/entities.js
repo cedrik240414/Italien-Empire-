@@ -984,14 +984,7 @@ IE.updateCar = function (v, inp, dt) {
   const lh = IE.groundH(v.pos.x + f.z * 0.9, v.pos.z - f.x * 0.9), rh = IE.groundH(v.pos.x - f.z * 0.9, v.pos.z + f.x * 0.9);
   const tp = Math.atan2(bh - fh, 3.6), tr = Math.atan2(lh - rh, 1.8);
   v.pitch += (tp - v.pitch) * Math.min(1, dt * 8); v.roll += (tr - v.roll) * Math.min(1, dt * 8);
-  // Gewichtsverlagerung: Karosserie taucht beim Bremsen, hebt sich beim Gasgeben, wankt in Kurven
-  const accelG = (v.speed - (v.prevSpeed !== undefined ? v.prevSpeed : v.speed)) / Math.max(dt, 0.001);
-  v.prevSpeed = v.speed;
-  const pTarget = Math.max(-0.11, Math.min(0.11, -accelG * 0.011));
-  const rTarget = Math.max(-0.13, Math.min(0.13, yawRate * Math.min(as, 28) * 0.016));
-  v.susP = (v.susP || 0) + (pTarget - (v.susP || 0)) * Math.min(1, dt * 6);
-  v.susR = (v.susR || 0) + (rTarget - (v.susR || 0)) * Math.min(1, dt * 5);
-  v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.group.rotation.order = 'YXZ'; v.group.rotation.y = v.yaw; v.group.rotation.x = v.pitch + v.susP; v.group.rotation.z = v.roll + v.susR;
+  v.group.position.copy(v.pos); v.group.rotation.set(0, 0, 0); v.group.rotation.order = 'YXZ'; v.group.rotation.y = v.yaw; v.group.rotation.x = v.pitch; v.group.rotation.z = v.roll;
   v.wheelRot += v.speed * dt / 0.36;
   v.m.wheels.forEach((w, i) => { w.children[0].rotation.z = -v.wheelRot; w.children[1].rotation.z = -v.wheelRot; if (i % 2 === 1) w.rotation.y = 0; });
   // Vorderräder lenken (Index 2,3 = vorne, da sx=+1)
