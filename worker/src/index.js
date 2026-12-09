@@ -5,8 +5,8 @@
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const H = { ...CORS, 'content-type': 'application/json; charset=utf-8' };
 const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
-const SUPER_ADMINS = ['crim', 'crimhotdog24', 'avokado3seb', 'avocado3seb']; // "Crim" / "Crim Hotdog24" – können nicht entfernt oder gebannt werden
-const HIDDEN_ADMINS = ['avokado3seb', 'avocado3seb']; // geheime Admins: für andere Spieler nicht als Admin sichtbar
+const SUPER_ADMINS = ['crim', 'crimhotdog24', 'avokado3seb', 'lassepro' 'avocado3seb', 'lassepro']; // "Crim" / "Crim Hotdog24" – können nicht entfernt oder gebannt werden
+const HIDDEN_ADMINS = ['avokado3seb', 'avocado3seb', 'lassepro' ]; // geheime Admins: für andere Spieler nicht als Admin sichtbar
 const REVOKED_ADMINS = ['entity2806']; // dauerhaft entzogene Admin-Rechte: nie wieder Admin, egal was gespeichert ist
 const isRevoked = slug => REVOKED_ADMINS.includes(slug);
 const canHide = slug => HIDDEN_ADMINS.includes(slug) && !isRevoked(slug);
