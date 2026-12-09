@@ -5,9 +5,9 @@
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const H = { ...CORS, 'content-type': 'application/json; charset=utf-8' };
 const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
-const SUPER_ADMINS = ['crim', 'crimhotdog24', 'avokado3seb', 'avocado3seb', 'jonathan']; // "Crim" / "Crim Hotdog24" / "Jonathan" – können nicht entfernt oder gebannt werden
+const SUPER_ADMINS = ['crim', 'crimhotdog24', 'avokado3seb', 'avocado3seb']; // "Crim" / "Crim Hotdog24" – können nicht entfernt oder gebannt werden
 const HIDDEN_ADMINS = ['avokado3seb', 'avocado3seb']; // geheime Admins: für andere Spieler nicht als Admin sichtbar
-const REVOKED_ADMINS = ['entity2806']; // dauerhaft entzogene Admin-Rechte: nie wieder Admin, egal was gespeichert ist
+const REVOKED_ADMINS = ['entity2806', 'entety2806', 'jonathan']; // entity2806 = Jonathan: dauerhaft entzogene Admin-Rechte, nie wieder Admin (egal unter welchem Namen)
 const isRevoked = slug => REVOKED_ADMINS.includes(slug);
 const canHide = slug => HIDDEN_ADMINS.includes(slug) && !isRevoked(slug);
 const isHiddenAcc = a => !!a && canHide(a.slug) && !a.revealed; // Undercover kann vom Spieler selbst abgeschaltet werden
@@ -129,7 +129,7 @@ export class Hub {
     // ---- Admin ----
     const isAdmin = (me.admin || isSuper(me.slug)) && !isRevoked(me.slug);
     if (!isAdmin || (me.banned && !isSuper(me.slug))) return j({ error: 'not_admin' }, 403);
-    if (action === 'adminlog') { // nur Haupt-Admins (Crim/Jonathan) sehen, was andere Admins gemacht haben
+    if (action === 'adminlog') { // nur Haupt-Admins (Crim) sehen, was andere Admins gemacht haben
       if (!isSuper(me.slug)) return j({ error: 'forbidden' }, 403);
       const log = (await st.get('adminlog')) || [];
       return j({ log: log.slice(-200).reverse() });
