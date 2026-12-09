@@ -56,6 +56,14 @@ export class Hub {
     const token = rnd(32); await this.state.storage.put('s:' + token, { slug: a.slug, exp: Date.now() + 1000 * 60 * 60 * 24 * 60 });
     return token;
   }
+  // Admin-Protokoll: hält die letzten 200 Admin-Aktionen fest, damit die Haupt-Admins sehen, was andere Admins tun
+  async logAdmin(entry) {
+    const st = this.state.storage;
+    const log = (await st.get('adminlog')) || [];
+    log.push({ t: Date.now(), ...entry });
+    if (log.length > 200) log.splice(0, log.length - 200);
+    await st.put('adminlog', log);
+  }
   async acc(req, url, action) {
     const st = this.state.storage;
     let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) { return j({ error: 'bad_json' }, 400); } }
@@ -77,7 +85,7 @@ export class Hub {
       const a = await st.get('a:' + slugOf(b.nick));
       if (!a) return j({ error: 'unknown' }, 404);
       if ((await sha(String(b.ph || '') + ':' + a.salt)) !== a.h) return j({ error: 'wrong_password' }, 403);
-      if (a.banned && !isSuper(a.slug)) return j({ error: 'banned' }, 403);
+      if (a.banned && !isSuper(a.slug)) return j({ error: 'banned', appeal: a.appeal || null }, 403);
       return j({ token: await this.newSession(a), ...this.pubAcc(a) });
     }
     if (action === 'appeal') { // Entbannungsantrag: ein gebannter Spieler bittet um Entbannung
@@ -94,7 +102,7 @@ export class Hub {
     const me = await this.session(token);
     if (action === 'check') return me ? j(this.pubAcc(me)) : j({ error: 'no_session' }, 401);
     if (!me) return j({ error: 'no_session' }, 401);
-    if (action === 'me') return j({ ...this.pubAcc(me), grant: me.grant || 0, setMoney: me.setMoney, moonOpen: !!(await st.get('moonOpen')), locked: !!(await st.get('serverLocked')) });
+    if (action === 'me') return j({ ...this.pubAcc(me), grant: me.grant || 0, setMoney: me.setMoney, appeal: me.banned && me.appeal ? me.appeal : null, moonOpen: !!(await st.get('moonOpen')), locked: !!(await st.get('serverLocked')) });
     if (action === 'house') { // Villen online: jede Villa kann nur EIN Spieler besitzen
       const id = String(b.id || ''); if (!/^[a-z0-9]{1,8}$/.test(id)) return j({ error: 'bad_id' }, 400);
       const key = 'h:' + id, cur = await st.get(key);
@@ -121,9 +129,21 @@ export class Hub {
     // ---- Admin ----
     const isAdmin = (me.admin || isSuper(me.slug)) && !isRevoked(me.slug);
     if (!isAdmin || (me.banned && !isSuper(me.slug))) return j({ error: 'not_admin' }, 403);
+    if (action === 'adminlog') { // nur Haupt-Admins (Crim/Jonathan) sehen, was andere Admins gemacht haben
+      if (!isSuper(me.slug)) return j({ error: 'forbidden' }, 403);
+      const log = (await st.get('adminlog')) || [];
+      return j({ log: log.slice(-200).reverse() });
+    }
+    if (action === 'logaction') { // ein Admin meldet eine Aktion aus dem Spiel (z. B. etwas spawnen, teleportieren)
+      const what = String(b.what || '').trim().slice(0, 24).replace(/[^\w .-]/g, '');
+      const info = String(b.info || '').trim().replace(/\s+/g, ' ').slice(0, 90);
+      if (!what) return j({ error: 'bad_action' }, 400);
+      await this.logAdmin({ by: me.nick, what, info });
+      return j({ ok: true });
+    }
     if (action === 'undercover') { if (!canHide(me.slug)) return j({ error: 'forbidden' }, 403); me.revealed = b.on === false; await st.put('a:' + me.slug, me); return j({ ok: true, ...this.pubAcc(me) }); }
-    if (action === 'moon') { if (b.open === false) await st.delete('moonOpen'); else await st.put('moonOpen', Date.now()); return j({ ok: true, moonOpen: b.open !== false }); } // Admin schaltet den Mond für alle frei
-    if (action === 'lock') { if (b.on) await st.put('serverLocked', Date.now()); else await st.delete('serverLocked'); return j({ ok: true, locked: !!b.on }); } // Admin sperrt/entsperrt den Server für alle
+    if (action === 'moon') { if (b.open === false) await st.delete('moonOpen'); else await st.put('moonOpen', Date.now()); await this.logAdmin({ by: me.nick, what: 'moon', info: b.open !== false ? 'auf für alle' : 'gesperrt' }); return j({ ok: true, moonOpen: b.open !== false }); } // Admin schaltet den Mond für alle frei
+    if (action === 'lock') { if (b.on) await st.put('serverLocked', Date.now()); else await st.delete('serverLocked'); await this.logAdmin({ by: me.nick, what: 'lock', info: b.on ? 'Server gesperrt' : 'Server offen' }); return j({ ok: true, locked: !!b.on }); } // Admin sperrt/entsperrt den Server für alle
     if (action === 'list') {
       const accs = [...(await st.list({ prefix: 'a:' })).values()];
       const board = await st.list({ prefix: 'p:' });
@@ -140,6 +160,12 @@ export class Hub {
       else if (b.what === 'ban') { if (sup || t.slug === me.slug) return j({ error: 'super_admin' }, 403); t.banned = true; }
       else if (b.what === 'unban') { t.banned = false; delete t.appeal; }
       else if (b.what === 'rejectappeal') { delete t.appeal; }
+      else if (b.what === 'replyappeal') { // Admin antwortet auf den Entbannungsantrag (Spieler bleibt gebannt, sieht aber die Antwort)
+        if (!t.appeal) return j({ error: 'no_appeal' }, 400);
+        const txt = String(b.text || '').trim().replace(/\s+/g, ' ').slice(0, 400);
+        if (txt.length < 1) return j({ error: 'bad_reply' }, 400);
+        t.appeal.reply = { text: txt, by: me.nick, t: Date.now() };
+      }
       else if (b.what === 'resetpw') { // Passwort neu setzen (nur Haupt-Admins) – das alte wird NICHT gelesen, nur ersetzt
         if (!isSuper(me.slug)) return j({ error: 'super_admin' }, 403);
         if (!/^[0-9a-f]{64}$/.test(String(b.ph || ''))) return j({ error: 'bad_password' }, 400);
@@ -147,6 +173,8 @@ export class Hub {
       }
       else return j({ error: 'bad_action' }, 400);
       await st.put('a:' + t.slug, t);
+      const amount = ['money', 'take', 'set'].includes(b.what) ? Math.round(+b.amount || 0) : undefined;
+      await this.logAdmin({ by: me.nick, what: b.what, target: t.nick, amount, info: b.what === 'replyappeal' ? String(b.text || '').trim().replace(/\s+/g, ' ').slice(0, 90) : undefined });
       return j({ ok: true, player: t.slug === me.slug ? this.pubAcc(t) : this.pubOther(t) });
     }
     return j({ error: 'not_found' }, 404);

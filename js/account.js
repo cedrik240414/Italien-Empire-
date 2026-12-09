@@ -126,7 +126,7 @@ async function login() {
   if (SRV()) {
     try { const r = await SRV().login(nick, await serverHash(nick, pw)); A.token = r.token; try { localStorage.setItem(TOKEN_KEY, r.token); } catch (e) { } busy(false); done(r.nick, r); }
     catch (e) { busy(false);
-      if (e.code === 'banned') { let ph = ''; try { ph = await serverHash(nick, pw); } catch (er) { } showBanBox({ nick, ph }); return; }
+      if (e.code === 'banned') { let ph = ''; try { ph = await serverHash(nick, pw); } catch (er) { } showBanBox({ nick, ph, appeal: e.appeal || null }); return; }
       msg(ERR[e.code] || 'Der Server ist gerade nicht erreichbar.'); if (e.code === 'wrong_password') $('lgPw').value = ''; }
     return;
   }
@@ -221,12 +221,28 @@ function showBanBox(opts) {
   d.innerHTML = `<div class="panel" style="padding:24px;max-width:460px">
     <h2 style="margin:0 0 10px;font-family:var(--f-display);color:var(--rosso)">Gebannt</h2>
     <p style="margin:0 0 12px;line-height:1.5">Dein Konto wurde von einem Admin gebannt. Du kannst einen <b>Entbannungsantrag</b> stellen – ein Admin liest deinen Text und entscheidet, ob du wieder freigeschaltet wirst.</p>
+    <div id="appealReply" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(90,160,110,0.16);border-left:3px solid #6fcf8e;line-height:1.45"></div>
     <textarea id="appealTxt" maxlength="400" placeholder="Warum solltest du entbannt werden?" style="width:100%;min-height:92px;box-sizing:border-box;font-family:var(--f-body);font-size:16px;padding:10px;background:var(--ink);color:var(--paper);border:1px solid rgba(243,234,216,0.3);-webkit-user-select:text;user-select:text;resize:vertical"></textarea>
     <div class="lgmsg" id="appealMsg" style="min-height:18px"></div>
     <div class="btns" style="margin-top:6px"><button class="btn" id="appealSend">Antrag senden</button><button class="btn ghost" id="appealClose">Schließen</button></div>
   </div>`;
   document.body.appendChild(d);
   const am = () => $('appealMsg');
+  // Antwort eines Admins auf den Entbannungsantrag anzeigen (und regelmäßig aktualisieren)
+  const showReply = (appeal) => {
+    const box = $('appealReply'); if (!box) return;
+    if (appeal && appeal.reply && appeal.reply.text) {
+      box.innerHTML = '';
+      const h = document.createElement('b'); h.style.color = '#8fe0a8'; h.textContent = '↩ Antwort vom Admin' + (appeal.reply.by ? ' (' + appeal.reply.by + ')' : '') + ':';
+      const t = document.createElement('div'); t.style.marginTop = '4px'; t.textContent = appeal.reply.text;
+      box.appendChild(h); box.appendChild(t); box.style.display = 'block';
+    } else box.style.display = 'none';
+  };
+  showReply(opts.appeal);
+  if (SRV() && A.token) {
+    const pollReply = async () => { try { const m = await SRV().me(); showReply(m.appeal); } catch (e) { } if (document.body.contains(d)) setTimeout(pollReply, 15000); };
+    setTimeout(pollReply, 1500);
+  }
   $('appealClose').onclick = () => location.reload();
   $('appealSend').onclick = async () => {
     const reason = $('appealTxt').value.trim();
@@ -273,7 +289,33 @@ async function openAdmin() {
   $('adSpeed').value = g.P.flySpeed || 120; $('adSpeedV').textContent = Math.round(($('adSpeed').value) * 3.6) + ' km/h';
   drawAdminCheats();
   drawAdminTp();
+  const sup = !!A.superAdmin && !!SRV();
+  if ($('adLogWrap')) { $('adLogWrap').style.display = sup ? 'block' : 'none'; if (sup) renderAdminLog(); }
   await renderAdminList();
+}
+// In-Game-Aktion eines Admins ans Protokoll melden (Haupt-Admins sehen sie) – ohne Server egal
+const reportAdmin = (what, info) => { try { if (SRV() && A.token && A.admin) SRV().logaction(what, info).catch(() => { }); } catch (e) { } };
+A.reportAdmin = reportAdmin;
+const LOGWHAT = { money: 'Geld gegeben', take: 'Geld genommen', set: 'Geld gesetzt', admin: 'Admin gegeben', unadmin: 'Admin entfernt', ban: 'gebannt', unban: 'entbannt', rejectappeal: 'Antrag abgelehnt', replyappeal: 'Antrag beantwortet', resetpw: 'Passwort neu gesetzt', moon: 'Mond', lock: 'Server', cheat: 'Cheat benutzt', teleport: 'teleportiert', spawn: 'gespawnt' };
+async function renderAdminLog() {
+  const el = $('adLog'); if (!el) return;
+  el.innerHTML = '<div class="hint" style="padding:0">Lade …</div>';
+  let log;
+  try { log = (await SRV().adminlog()).log || []; }
+  catch (e) { el.innerHTML = '<div class="hint" style="padding:0">' + (e.code === 'forbidden' ? 'Nur Haupt-Admins sehen das Protokoll.' : 'Konnte das Protokoll nicht laden.') + '</div>'; return; }
+  if (!log.length) { el.innerHTML = '<div class="hint" style="padding:0">Noch keine Admin-Aktionen aufgezeichnet.</div>'; return; }
+  el.innerHTML = '';
+  for (const e of log) {
+    const row = document.createElement('div'); row.style.cssText = 'padding:5px 0;border-bottom:1px solid rgba(243,234,216,0.08)';
+    const w = new Date(e.t || 0); const ts = w.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + w.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const amt = (e.amount !== undefined && e.amount !== null) ? ' · ' + IEgame.fmt(e.amount) : '';
+    const by = document.createElement('b'); by.style.color = 'var(--gold)'; by.textContent = e.by || '?';
+    row.appendChild(by);
+    row.appendChild(document.createTextNode(': ' + (LOGWHAT[e.what] || e.what) + (e.target ? ' → ' + e.target : '') + amt + (e.info ? ' · ' + e.info : '')));
+    const t = document.createElement('span'); t.style.cssText = 'color:var(--muted);font-size:12.5px;float:right'; t.textContent = ts;
+    row.appendChild(t);
+    el.appendChild(row);
+  }
 }
 let adminCache = [];
 async function renderAdminList() {
@@ -297,8 +339,8 @@ function drawAdminList() {
     if (p.claude) bAdm.title = 'In der claude.ai-Version: über das Teilen-Menü als „Bearbeiten“ freigeben';
     bBan.textContent = p.banned ? 'Entbannen' : 'Bannen'; bBan.disabled = p.superAdmin || p.slug === A.slug;
     if (!p.banned && !p.superAdmin) bBan.style.cssText = 'border-color:var(--rosso);color:var(--rosso)';
-    const act = async (what, amount) => {
-      try { if (SRV()) await SRV().act(p.slug, what, amount); else await claudeAct(p.slug, what, amount); IEgame.toast('Erledigt: ' + p.nick, 2);
+    const act = async (what, amount, text) => {
+      try { if (SRV()) await SRV().act(p.slug, what, amount, null, text); else await claudeAct(p.slug, what, amount); IEgame.toast('Erledigt: ' + p.nick, 2);
         if (what === 'ban' && window.IEonline && IEonline.adminKick) IEonline.adminKick(p.slug);
         if ((what === 'money' || what === 'take' || what === 'set') && p.slug === A.slug) A.refresh();
         await renderAdminList(); }
@@ -314,9 +356,22 @@ function drawAdminList() {
       ap.style.cssText = 'margin-top:8px;padding:9px 11px;background:rgba(217,180,90,0.14);border-left:3px solid var(--gold);font-size:14px;line-height:1.45';
       const head = document.createElement('b'); head.style.color = 'var(--gold)'; head.textContent = '📩 Entbannungsantrag: ';
       ap.appendChild(head); ap.appendChild(document.createTextNode(p.appeal.reason));
-      const hint = document.createElement('div'); hint.style.cssText = 'color:var(--muted);font-size:13px;margin-top:4px'; hint.textContent = 'Zum Entbannen auf „Entbannen" tippen, oder den Antrag ablehnen (Spieler bleibt gebannt).';
+      if (p.appeal.reply && p.appeal.reply.text) {
+        const rv = document.createElement('div'); rv.style.cssText = 'margin-top:6px;padding:6px 9px;background:rgba(90,160,110,0.16);border-left:3px solid #6fcf8e;font-size:13.5px;line-height:1.4';
+        const rh = document.createElement('b'); rh.style.color = '#8fe0a8'; rh.textContent = '↩ Deine Antwort' + (p.appeal.reply.by ? ' (' + p.appeal.reply.by + ')' : '') + ': ';
+        rv.appendChild(rh); rv.appendChild(document.createTextNode(p.appeal.reply.text)); ap.appendChild(rv);
+      }
+      const hint = document.createElement('div'); hint.style.cssText = 'color:var(--muted);font-size:13px;margin-top:4px'; hint.textContent = 'Zum Entbannen auf „Entbannen" tippen, dem Spieler antworten, oder den Antrag ablehnen (Spieler bleibt gebannt).';
       ap.appendChild(hint);
-      if (SRV() && !p.claude) { const rj = document.createElement('button'); rj.textContent = 'Antrag ablehnen'; rj.style.cssText = 'margin-top:6px;border:1px solid var(--muted);background:transparent;color:var(--muted);font-size:14px;padding:5px 12px'; rj.onclick = () => act('rejectappeal'); ap.appendChild(rj); }
+      if (SRV() && !p.claude) {
+        const rbox = document.createElement('div'); rbox.style.cssText = 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
+        const ri = document.createElement('input'); ri.type = 'text'; ri.maxLength = 400; ri.placeholder = 'Antwort an den Spieler …';
+        ri.style.cssText = 'flex:1;min-width:150px;font-family:var(--f-body);font-size:14px;padding:6px 9px;background:var(--ink);color:var(--paper);border:1px solid rgba(243,234,216,0.3);-webkit-user-select:text;user-select:text';
+        const rb = document.createElement('button'); rb.textContent = 'Antwort senden'; rb.style.cssText = 'border-color:#6fcf8e;color:#8fe0a8;font-size:14px;padding:6px 12px';
+        rb.onclick = () => { const txt = ri.value.trim(); if (txt.length < 1) { IEgame.toast('Bitte zuerst eine Antwort eingeben', 3); return; } act('replyappeal', 0, txt); };
+        rbox.appendChild(ri); rbox.appendChild(rb); ap.appendChild(rbox);
+        const rj = document.createElement('button'); rj.textContent = 'Antrag ablehnen'; rj.style.cssText = 'margin-top:6px;border:1px solid var(--muted);background:transparent;color:var(--muted);font-size:14px;padding:5px 12px'; rj.onclick = () => act('rejectappeal'); ap.appendChild(rj);
+      }
       row.appendChild(ap);
     }
     const bPw = row.querySelector('[data-a=pw]');
@@ -349,7 +404,8 @@ if ($('adCut')) $('adCut').addEventListener('click', () => { if (!A.admin) retur
 if ($('adTrailer')) $('adTrailer').addEventListener('click', () => { if (!A.admin) return; IEgame.closeModals(); if (IEgame.IE.startTrailer) IEgame.IE.startTrailer(); });
 $('adGod').addEventListener('click', () => { const g = IEgame; g.game.ch = g.game.ch || {}; g.game.ch.god = !g.game.ch.god; if (g.game.ch.god) g.hurtPlayer(0); $('adGod').textContent = g.game.ch.god ? 'Unsterblich: An' : 'Unsterblich: Aus'; g.toast(g.game.ch.god ? '★ Unsterblich' : 'Unsterblich aus', 2); });
 $('adSpeed').addEventListener('input', () => { const v = +$('adSpeed').value; $('adSpeedV').textContent = Math.round(v * 3.6) + ' km/h'; IEgame.P.flySpeed = v; });
-$('adYacht').addEventListener('click', () => { if (IEgame.game.state !== 'play') { IEgame.toast('Starte zuerst ein Spiel', 2); return; } IEgame.spawnAirship(); IEgame.closeModals(); });
+$('adYacht').addEventListener('click', () => { if (IEgame.game.state !== 'play') { IEgame.toast('Starte zuerst ein Spiel', 2); return; } IEgame.spawnAirship(); reportAdmin('spawn', 'Flug-Yacht'); IEgame.closeModals(); });
+if ($('adLogRefresh')) $('adLogRefresh').addEventListener('click', () => renderAdminLog());
 function drawAdminTp() {
   const g = IEgame, box = $('adTp'), O = window.IEonline; box.innerHTML = '';
   const peers = O && O.active ? [...O.peers.values()].filter(r => r.pr && typeof r.pr.x === 'number') : [];
@@ -359,7 +415,7 @@ function drawAdminTp() {
     const d = Math.round(Math.hypot(r.pos.x - g.P.pos.x, r.pos.z - g.P.pos.z));
     b.textContent = '➜ ' + (r.name || 'Spieler') + ' · ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m') + (r.pr.dead ? ' (tot)' : '');
     b.addEventListener('click', () => { const x = r.pos.x, y = r.pos.y, z = r.pos.z;
-      g.closeModals(); g.teleportTo(x, y, z); g.toast('Teleportiert zu ' + (r.name || 'Spieler'), 2); });
+      g.closeModals(); g.teleportTo(x, y, z); g.toast('Teleportiert zu ' + (r.name || 'Spieler'), 2); reportAdmin('teleport', 'zu ' + (r.name || 'Spieler')); });
     box.appendChild(b);
   }
 }
@@ -373,8 +429,8 @@ function drawAdminCheats() {
     b.textContent = c.name + (c.toggle ? (on ? ': An' : ': Aus') : '');
     b.addEventListener('click', () => {
       if (g.game.state !== 'play') { g.toast('Starte zuerst ein Spiel', 2); return; }
-      if (c.toggle) { g.runCheat(c); drawAdminCheats(); if (c.toggle === 'zombies' && g.game.ch.zombies) g.closeModals(); }
-      else { g.closeModals(); g.runCheat(c); }
+      if (c.toggle) { g.runCheat(c); drawAdminCheats(); reportAdmin('cheat', c.name + (g.game.ch[c.toggle] ? ': an' : ': aus')); if (c.toggle === 'zombies' && g.game.ch.zombies) g.closeModals(); }
+      else { g.closeModals(); g.runCheat(c); reportAdmin('cheat', c.name); }
     });
     box.appendChild(b);
   }
