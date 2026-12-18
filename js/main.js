@@ -654,7 +654,10 @@ function playerShoot(dt) {
       return;
     }
     const end = ray.o.clone().addScaledVector(d, Math.min(bestT, w.range + skip));
-    if (k === 0 || w.pellets > 1) tracer(muzzle, end, w.col !== undefined ? w.col : w.laser ? 0x5ff3ff : w.explode ? 0xffa040 : undefined, w.laser || w.explode || w.magic ? 0.15 : undefined);
+    if (k === 0 || w.pellets > 1) {
+      if (w.magic && IE.gunFX && IE.gunFX.magicBolt) IE.gunFX.magicBolt(muzzle, end.clone(), w); // Kräfte: animierte Energiekugel/Strahl + Einschlag
+      else tracer(muzzle, end, w.col !== undefined ? w.col : w.laser ? 0x5ff3ff : w.explode ? 0xffa040 : undefined, w.laser || w.explode ? 0.15 : undefined);
+    }
     if (w.explode && k === 0) { explosion(end.clone(), w.explode); if (ONL()) IEonline.blast(end, w.explode * 1.4, w.dmg); }
     if (w.fire && k === 0 && IE.spawnFire) IE.spawnFire(end.clone(), 7);
     if (!hitN && !hitV && !hitR && bestT < w.range + skip && IE.addBulletHole) IE.addBulletHole(end, d);

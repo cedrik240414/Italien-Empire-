@@ -48,6 +48,14 @@
   const SMOKE_G = new T.SphereGeometry(0.22, 6, 5);
   const SMOKE_M = new T.MeshLambertMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.4, depthWrite: false });
   const _v = new T.Vector3();
+  // ---- Zauber-/Anime-Kräfte: Animationen ----
+  const ORB_G = new T.SphereGeometry(0.12, 10, 8);     // fliegende Energiekugel
+  const IMPACT_G = new T.SphereGeometry(0.2, 10, 8);   // Einschlag-Blitz
+  const RING_G = new T.RingGeometry(0.05, 0.12, 20);   // Cast-Ring an der Hand
+  const SPARK_G = new T.SphereGeometry(0.05, 6, 5);    // Funken
+  const _up = new T.Vector3(0, 1, 0);
+  const magMat = (col, op) => new T.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false });
+  const WCOL = w => (w && w.col !== undefined) ? w.col : 0x8ff6ff;
 
   const GF = IE.gunFX = {
     rPitch: 0, rYaw: 0, shake: 0, light: null, casings: 0,
@@ -144,6 +152,48 @@
       this.shake = Math.max(this.shake, (SHAKE[key] || 0.03) * (ads < 1 ? 0.6 : 1));
       if (key !== 'rocket' && key !== 'laser') this.ejectCasing(muzzle, key === 'shotgun');
       if ((key === 'rifle' || key === 'shotgun' || key === 'sniper' || key === 'mg') && Math.random() < 0.5) this.smoke(muzzle);
+      if (w.magic) this.castRing(muzzle, w);
+    },
+
+    // Energiering, der beim Auslösen an der Hand aufblitzt und sich ausdehnt
+    castRing(muzzle, w) {
+      const g = G(); if (!g || !g.scene || !g.effects) return; const scene = g.scene, effects = g.effects;
+      const m = magMat(WCOL(w), 0.9); m.side = T.DoubleSide;
+      const mesh = new T.Mesh(RING_G, m); mesh.position.copy(muzzle); if (g.camera) mesh.lookAt(g.camera.position);
+      scene.add(mesh);
+      effects.push({ o: mesh, t: 0, life: 0.22, upd(e) { const k = e.t / e.life; mesh.scale.setScalar(1 + k * 5); m.opacity = 0.9 * (1 - k); }, kill() { scene.remove(mesh); m.dispose(); } });
+    },
+
+    // fliegende Energiekugel (bzw. dicker Strahl) von der Hand zum Ziel + Einschlag
+    magicBolt(muzzle, end, w) {
+      const g = G(); if (!g || !g.scene || !g.effects) return; const scene = g.scene, effects = g.effects;
+      const col = WCOL(w), self = this;
+      if (w.laser) { // Energiestrahl: dicker leuchtender Balken, der schnell verblasst
+        const dir = _v.copy(end).sub(muzzle); const len = dir.length() || 0.1; dir.normalize();
+        const geo = new T.CylinderGeometry(0.07, 0.07, len, 8); const m = magMat(col, 0.85);
+        const beam = new T.Mesh(geo, m); beam.position.copy(muzzle).addScaledVector(dir, len / 2);
+        beam.quaternion.setFromUnitVectors(_up, dir); scene.add(beam);
+        effects.push({ o: beam, t: 0, life: 0.14, upd(e) { const k = e.t / e.life; m.opacity = 0.85 * (1 - k); beam.scale.x = beam.scale.z = 1 - k * 0.5; }, kill() { scene.remove(beam); geo.dispose(); m.dispose(); } });
+        this.impact(end, w); return;
+      }
+      const m = magMat(col, 0.95); const orb = new T.Mesh(ORB_G, m); orb.position.copy(muzzle); scene.add(orb);
+      const dir = end.clone().sub(muzzle); const dist = dir.length() || 0.1; dir.normalize();
+      const speed = 150, life = Math.min(0.5, Math.max(0.04, dist / speed));
+      const tr = magMat(col, 0.5); // leuchtender Schweif
+      effects.push({ o: orb, t: 0, life, upd(e, dt) {
+          orb.position.addScaledVector(dir, speed * dt); orb.rotation.y += dt * 12;
+          if ((g.opts && g.opts.gfx !== 'niedrig') && Math.random() < 0.6) {
+            const s = new T.Mesh(SPARK_G, tr); s.position.copy(orb.position); scene.add(s);
+            effects.push({ o: s, t: 0, life: 0.18, upd(e2) { s.scale.setScalar(1 - e2.t / e2.life); }, kill() { scene.remove(s); } });
+          }
+        }, kill() { scene.remove(orb); m.dispose(); self.impact(end, w); } });
+    },
+
+    // Einschlag: heller Energieblitz, der aufblüht und vergeht
+    impact(pos, w) {
+      const g = G(); if (!g || !g.scene || !g.effects) return; const scene = g.scene, effects = g.effects;
+      const m = magMat(WCOL(w), 0.9); const b = new T.Mesh(IMPACT_G, m); b.position.copy(pos); scene.add(b);
+      effects.push({ o: b, t: 0, life: 0.2, upd(e) { const k = e.t / e.life; b.scale.setScalar(1 + k * 4); m.opacity = 0.9 * (1 - k); }, kill() { scene.remove(b); m.dispose(); } });
     },
 
     tick(dt) {
@@ -152,6 +202,12 @@
       this.shake += (0 - this.shake) * Math.min(1, dt * 14); if (this.shake < 0.002) this.shake = 0;
       if (Math.abs(this.rPitch) < 1e-5) this.rPitch = 0;
       if (this.light && this.light.intensity > 0) this.light.intensity = Math.max(0, this.light.intensity - dt * 70);
+      // Energiekugel in der Hand pulsiert und dreht sich
+      const g = G();
+      if (g && g.P && g.P.h && g.P.h.gunClass === 'magic' && g.P.h.gunMesh) {
+        this._pulse = (this._pulse || 0) + dt * 6;
+        const s = 1 + Math.sin(this._pulse) * 0.14; g.P.h.gunMesh.scale.setScalar(s);
+      }
     },
 
     aim(camera) {
