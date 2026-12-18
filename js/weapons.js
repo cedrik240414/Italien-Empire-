@@ -10,6 +10,7 @@
   function keyFor(w) {
     const id = w.id;
     if (id === 'faust' || w.melee) return 'melee';
+    if (w.magic) return w.explode ? 'rocket' : 'laser'; // Zauber-/Anime-Kräfte: Energie-Effekt, keine Hülsen
     if (id === 'pistola') return 'pistol';
     if (id === 'revolver' || id === 'deagle') return 'pistolBig';
     if (id === 'mitra' || id === 'uzi') return 'smg';
@@ -96,10 +97,12 @@
     flashBig(muzzle, w, key) {
       const g = G(); if (!g || !g.scene || !g.effects) return; const scene = g.scene, effects = g.effects;
       const s = (key === 'shotgun' ? 1.6 : key === 'sniper' ? 1.5 : key === 'rocket' ? 2.2 : key === 'smg' || key === 'minigun' ? 0.7 : 1.0) * (0.8 + Math.random() * 0.5);
-      const mesh = new T.Mesh(FLASH_G, key === 'laser' ? FLASH_L : FLASH_M);
+      let fm = key === 'laser' ? FLASH_L : FLASH_M, disposeFm = false;
+      if (w.magic && w.col !== undefined) { fm = new T.MeshBasicMaterial({ color: w.col, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }); disposeFm = true; }
+      const mesh = new T.Mesh(FLASH_G, fm);
       mesh.position.copy(muzzle); mesh.scale.set(s * 1.5, s, s); mesh.rotation.z = Math.random() * 6.283;
-      scene.add(mesh); effects.push({ o: mesh, t: 0, life: 0.05, kill() { scene.remove(mesh); } });
-      const L = this._light(scene); if (L) { L.color.set(key === 'laser' ? 0x66f0ff : 0xffd27a); L.position.copy(muzzle); L.intensity = w.explode ? 6 : 2.6; }
+      scene.add(mesh); effects.push({ o: mesh, t: 0, life: 0.05, kill() { scene.remove(mesh); if (disposeFm) fm.dispose(); } });
+      const L = this._light(scene); if (L) { L.color.set(w.magic && w.col !== undefined ? w.col : key === 'laser' ? 0x66f0ff : 0xffd27a); L.position.copy(muzzle); L.intensity = w.explode ? 6 : 2.6; }
     },
 
     smoke(muzzle) {

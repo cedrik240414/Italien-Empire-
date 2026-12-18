@@ -50,21 +50,21 @@
     const s = S(), cur = s.cur, rows = [];
     const carr = carried(), stor = stored();
 
-    rows.push({ name: '— Dabei (' + carr.length + ') —', stat: 'Tippe eine Waffe an, um sie auszuwählen', btns: stor.length || carr.filter(w => storable(w.id)).length ? [{ label: 'Alle einlagern', fn: stowAll }] : [] });
+    rows.push({ name: '— Dabei (' + carr.length + ') —', stat: 'Tippe eine Kraft an, um sie auszuwählen', btns: stor.length || carr.filter(w => storable(w.id)).length ? [{ label: 'Alle ablegen', fn: stowAll }] : [] });
     for (const w of carr) {
       const inf = isInfinite(w), ammo = inf ? '∞' : (s.weapons[w.id] | 0);
       const btns = [{ label: cur === w.id ? 'Ausgewählt ✓' : 'Auswählen', buy: cur === w.id, off: cur === w.id, fn: () => equip(w.id) }];
-      if (storable(w.id)) btns.push({ label: 'Zu Hause lagern', fn: () => stow(w.id) });
-      rows.push({ name: (cur === w.id ? '➤ ' : '') + w.name, stat: 'Munition ' + ammo + (storable(w.id) ? '' : ' · immer dabei'), btns });
+      if (storable(w.id)) btns.push({ label: 'Zu Hause ablegen', fn: () => stow(w.id) });
+      rows.push({ name: (cur === w.id ? '➤ ' : '') + w.name, stat: 'Energie ' + ammo + (storable(w.id) ? '' : ' · immer dabei'), btns });
     }
 
-    rows.push({ name: '— Zu Hause gelagert (' + stor.length + ') —', stat: stor.length ? 'Sicher verwahrt – nicht im Waffenrad' : 'Noch keine Waffe eingelagert', btns: stor.length ? [{ label: 'Alle mitnehmen', fn: takeAll }] : [] });
+    rows.push({ name: '— Zu Hause abgelegt (' + stor.length + ') —', stat: stor.length ? 'Sicher verwahrt – nicht im Kräfte-Rad' : 'Noch keine Kraft abgelegt', btns: stor.length ? [{ label: 'Alle mitnehmen', fn: takeAll }] : [] });
     for (const w of stor) {
       const inf = isInfinite(w), ammo = inf ? '∞' : (s.weaponStash[w.id] | 0);
-      rows.push({ name: '🔒 ' + w.name, stat: 'Munition ' + ammo, btns: [{ label: 'Mitnehmen', buy: true, fn: () => take(w.id) }] });
+      rows.push({ name: '🔒 ' + w.name, stat: 'Energie ' + ammo, btns: [{ label: 'Mitnehmen', buy: true, fn: () => take(w.id) }] });
     }
 
-    IE.xModal('armory', '🔫 Waffenschrank', rows, 'Wähle hier deine Waffe und lagere Waffen sicher zu Hause. Eingelagerte Waffen sind nicht im Waffenrad, bis du sie wieder mitnimmst. Die Munition bleibt erhalten.');
+    IE.xModal('armory', '🔮 Kräfte-Kammer', rows, 'Wähle hier deine Kraft und lege Kräfte sicher zu Hause ab. Abgelegte Kräfte sind nicht im Kräfte-Rad, bis du sie wieder mitnimmst. Die Energie bleibt erhalten.');
   };
 
   // ---------- Zugänge: Pause-Menü + im eigenen Zuhause (Villa) ----------
@@ -77,7 +77,7 @@
 
   const _ep = IE.extraPrompt, _ea = IE.extraAct;
   IE.extraPrompt = function () {
-    try { if (atHomeSpot()) return '<b>E</b> · 🔫 Waffenschrank (Waffen wählen & lagern)'; } catch (e) {}
+    try { if (atHomeSpot()) return '<b>E</b> · 🔮 Kräfte-Kammer (Kräfte wählen & ablegen)'; } catch (e) {}
     return _ep ? _ep.call(this) : '';
   };
   IE.extraAct = function () {

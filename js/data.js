@@ -127,23 +127,23 @@ IE.shops = [
 ];
 
 IE.weapons = [
-  { id: 'faust',   name: 'Fäuste',          price: 0,     dmg: 12, rate: 0.45, range: 2.6, spread: 0,     ammoPrice: 0,   clip: 0,  pellets: 1, auto: false },
-  { id: 'pistola', name: 'Pistole 9mm',     price: 800,   dmg: 28, rate: 0.28, range: 120, spread: 0.012, ammoPrice: 60,  clip: 36, pellets: 1, auto: false },
-  { id: 'mitra',   name: 'Maschinenpistole',price: 4500,  dmg: 16, rate: 0.08, range: 110, spread: 0.03,  ammoPrice: 150, clip: 120,pellets: 1, auto: true },
-  { id: 'pompa',   name: 'Schrotflinte',    price: 7500,  dmg: 18, rate: 0.8,  range: 45,  spread: 0.07,  ammoPrice: 180, clip: 24, pellets: 7, auto: false },
-  { id: 'assalto', name: 'Sturmgewehr',     price: 16000, dmg: 30, rate: 0.11, range: 200, spread: 0.015, ammoPrice: 300, clip: 150,pellets: 1, auto: true },
-  { id: 'cecchino',name: 'Scharfschützengewehr', price: 35000, dmg: 160, rate: 1.1, range: 600, spread: 0, ammoPrice: 500, clip: 20, pellets: 1, auto: false, scope: true },
-  { id: 'minigun', name: 'Minigun', price: 150000, dmg: 24, rate: 0.035, range: 160, spread: 0.03, ammoPrice: 900, clip: 600, pellets: 1, auto: true, spin: true },
-  { id: 'revolver', name: 'Revolver .44',       price: 3500,   dmg: 55,  rate: 0.6,  range: 140, spread: 0.008, ammoPrice: 120,  clip: 30,  pellets: 1, auto: false },
-  { id: 'deagle',   name: 'Desert Eagle',       price: 9000,   dmg: 72,  rate: 0.45, range: 150, spread: 0.01,  ammoPrice: 200,  clip: 28,  pellets: 1, auto: false },
-  { id: 'uzi',      name: 'Uzi',                price: 6000,   dmg: 13,  rate: 0.055,range: 80,  spread: 0.04,  ammoPrice: 140,  clip: 160, pellets: 1, auto: true },
-  { id: 'ak',       name: 'Kalaschnikow AK-47', price: 22000,  dmg: 34,  rate: 0.12, range: 190, spread: 0.02,  ammoPrice: 320,  clip: 150, pellets: 1, auto: true },
-  { id: 'kampf',    name: 'Kampfschrotflinte',  price: 14000,  dmg: 16,  rate: 0.3,  range: 40,  spread: 0.075, ammoPrice: 260,  clip: 40,  pellets: 8, auto: true },
-  { id: 'lmg',      name: 'Leichtes MG',        price: 48000,  dmg: 28,  rate: 0.07, range: 180, spread: 0.025, ammoPrice: 600,  clip: 300, pellets: 1, auto: true },
-  { id: 'heavysniper', name: 'Schweres Sniper .50', price: 90000, dmg: 420, rate: 1.6, range: 900, spread: 0, ammoPrice: 1200, clip: 15, pellets: 1, auto: false, scope: true },
-  { id: 'granat',   name: 'Granatwerfer',       price: 120000, dmg: 60,  rate: 0.9,  range: 120, spread: 0.01,  ammoPrice: 2000, clip: 12,  pellets: 1, auto: false, explode: 6 },
-  { id: 'rpg',      name: 'Raketenwerfer (RPG)',price: 250000, dmg: 200, rate: 1.6,  range: 320, spread: 0,     ammoPrice: 5000, clip: 6,   pellets: 1, auto: false, explode: 9 },
-  { id: 'laser',    name: 'Laserkanone',        price: 500000, dmg: 90,  rate: 0.15, range: 400, spread: 0,     ammoPrice: 3000, clip: 200, pellets: 1, auto: true, laser: true }
+  { id: 'faust',   name: 'Energiefaust',    price: 0,     dmg: 12, rate: 0.45, range: 2.6, spread: 0,     ammoPrice: 0,   clip: 0,  pellets: 1, auto: false, magic: true, col: 0x8ff6ff },
+  { id: 'pistola', name: 'Ki-Kugel',        price: 800,   dmg: 28, rate: 0.28, range: 120, spread: 0.012, ammoPrice: 60,  clip: 36, pellets: 1, auto: false, magic: true, col: 0x8ff6ff },
+  { id: 'mitra',   name: 'Blitzsalve',      price: 4500,  dmg: 16, rate: 0.08, range: 110, spread: 0.03,  ammoPrice: 150, clip: 120,pellets: 1, auto: true,  magic: true, col: 0xffe24a },
+  { id: 'pompa',   name: 'Eissplitter',     price: 7500,  dmg: 18, rate: 0.8,  range: 45,  spread: 0.07,  ammoPrice: 180, clip: 24, pellets: 7, auto: false, magic: true, col: 0x9fe8ff },
+  { id: 'assalto', name: 'Windklingen',     price: 16000, dmg: 30, rate: 0.11, range: 200, spread: 0.015, ammoPrice: 300, clip: 150,pellets: 1, auto: true,  magic: true, col: 0xaef5c8 },
+  { id: 'cecchino',name: 'Fokusstrahl',     price: 35000, dmg: 160, rate: 1.1, range: 600, spread: 0, ammoPrice: 500, clip: 20, pellets: 1, auto: false, scope: true, magic: true, laser: true, col: 0xff4df0 },
+  { id: 'minigun', name: 'Energiesturm', price: 150000, dmg: 24, rate: 0.035, range: 160, spread: 0.03, ammoPrice: 900, clip: 600, pellets: 1, auto: true, spin: true, magic: true, col: 0x6ad6ff },
+  { id: 'revolver', name: 'Schattenstoß',      price: 3500,   dmg: 55,  rate: 0.6,  range: 140, spread: 0.008, ammoPrice: 120,  clip: 30,  pellets: 1, auto: false, magic: true, col: 0x9a5cff },
+  { id: 'deagle',   name: 'Donnerschlag',      price: 9000,   dmg: 72,  rate: 0.45, range: 150, spread: 0.01,  ammoPrice: 200,  clip: 28,  pellets: 1, auto: false, magic: true, col: 0xffd84a },
+  { id: 'uzi',      name: 'Funkenregen',        price: 6000,   dmg: 13,  rate: 0.055,range: 80,  spread: 0.04,  ammoPrice: 140,  clip: 160, pellets: 1, auto: true, magic: true, col: 0xffb020 },
+  { id: 'ak',       name: 'Flammenstoß',        price: 22000,  dmg: 34,  rate: 0.12, range: 190, spread: 0.02,  ammoPrice: 320,  clip: 150, pellets: 1, auto: true, magic: true, col: 0xff5a1e },
+  { id: 'kampf',    name: 'Frostwelle',         price: 14000,  dmg: 16,  rate: 0.3,  range: 40,  spread: 0.075, ammoPrice: 260,  clip: 40,  pellets: 8, auto: true, magic: true, col: 0x7fd8ff },
+  { id: 'lmg',      name: 'Plasmastrom',        price: 48000,  dmg: 28,  rate: 0.07, range: 180, spread: 0.025, ammoPrice: 600,  clip: 300, pellets: 1, auto: true, magic: true, col: 0x3affd0 },
+  { id: 'heavysniper', name: 'Himmelsstrahl', price: 90000, dmg: 420, rate: 1.6, range: 900, spread: 0, ammoPrice: 1200, clip: 15, pellets: 1, auto: false, scope: true, magic: true, laser: true, col: 0xfff0a0 },
+  { id: 'granat',   name: 'Explosionskugel',    price: 120000, dmg: 60,  rate: 0.9,  range: 120, spread: 0.01,  ammoPrice: 2000, clip: 12,  pellets: 1, auto: false, explode: 6, magic: true, col: 0xffa040 },
+  { id: 'rpg',      name: 'Drachenstoß',        price: 250000, dmg: 200, rate: 1.6,  range: 320, spread: 0,     ammoPrice: 5000, clip: 6,   pellets: 1, auto: false, explode: 9, magic: true, col: 0xff5020 },
+  { id: 'laser',    name: 'Energiestrahl',      price: 500000, dmg: 90,  rate: 0.15, range: 400, spread: 0,     ammoPrice: 3000, clip: 200, pellets: 1, auto: true, laser: true, magic: true, col: 0x66f0ff }
 ];
 IE.weaponById = {}; IE.weapons.forEach(w => IE.weaponById[w.id] = w);
 
@@ -806,7 +806,7 @@ for (let i = 1; i < IE.parkRoad.length; i++) { const a = IE.parkRoad[i - 1], b =
 
 // ===================== MOLOTOWCOCKTAIL + JONATHAN-PACK =====================
 IE.weapons.push(
-  { id: 'molotov', name: 'Molotowcocktail', price: 8000, dmg: 12, rate: 0.9, range: 90, spread: 0.02, ammoPrice: 200, clip: 10, pellets: 1, auto: false, explode: 3, fire: true }
+  { id: 'molotov', name: 'Feuerball', price: 8000, dmg: 12, rate: 0.9, range: 90, spread: 0.02, ammoPrice: 200, clip: 10, pellets: 1, auto: false, explode: 3, fire: true, magic: true, col: 0xff6a1a }
 );
 IE.cars.push(
   { id: 'jonathanmobil', name: 'Jonathan Gauner-Mobil', price: 0, speed: 92, accel: 46, grip: 2.8, color: 0x1a1a1f, kind: 'sport', pack: 'jonathan' }
@@ -884,7 +884,7 @@ IE.planes.push(
   { id: 'nimbus', name: 'Nimbus 2000 (fliegender Besen)', price: 0, speed: 66, minSpeed: 12, turn: 2.6, color: 0x5a3a1a, accent: 0xc8a24a, kind: 'stunt', glider: true, pack: 'harrypotter' }
 );
 IE.weapons.push(
-  { id: 'zauberstab', name: 'Zauberstab (Magie)', price: 0, dmg: 75, rate: 0.17, range: 340, spread: 0, ammoPrice: 0, clip: 500, pellets: 1, auto: true, laser: true, pack: 'harrypotter' }
+  { id: 'zauberstab', name: 'Zauberstab (Magie)', price: 0, dmg: 75, rate: 0.17, range: 340, spread: 0, ammoPrice: 0, clip: 500, pellets: 1, auto: true, laser: true, magic: true, col: 0x9a5cff, pack: 'harrypotter' }
 );
 IE.skins.push(
   { id: 'zauberer', name: 'Zauberer', cat: 'Pack', price: 0, fromPack: 'harrypotter', look: { pants: 0x241440, jacket: 0x3a2560, shirt: 0x241440, skin: SK.light, hair: 0xcfcfcf, beard: 0xcfcfcf, hat: 'fedora', hatColor: 0x241440, hands: SK.light } },
@@ -903,10 +903,10 @@ IE.packById = {}; IE.packs.forEach(p => IE.packById[p.id] = p);
 
 // ---- Realistische Waffen (erscheinen automatisch in der Armeria) ----
 IE.weapons.push(
-  { id: 'kampfmesser', name: 'Kampfmesser',          price: 1200,  dmg: 55,  rate: 0.4,  range: 3.0, spread: 0,     ammoPrice: 0,   clip: 0,   pellets: 1, auto: false, melee: true },
-  { id: 'mp7',         name: 'MP7',                   price: 8500,  dmg: 18,  rate: 0.06, range: 130, spread: 0.022, ammoPrice: 170, clip: 160, pellets: 1, auto: true },
-  { id: 'doppelflinte',name: 'Doppelflinte',          price: 5500,  dmg: 22,  rate: 0.65, range: 38,  spread: 0.09,  ammoPrice: 160, clip: 20,  pellets: 9, auto: false },
-  { id: 'g36',         name: 'G36 Sturmgewehr',       price: 26000, dmg: 33,  rate: 0.1,  range: 210, spread: 0.014, ammoPrice: 340, clip: 150, pellets: 1, auto: true },
-  { id: 'jagd',        name: 'Jagdgewehr',            price: 40000, dmg: 95,  rate: 0.7,  range: 420, spread: 0.004, ammoPrice: 450, clip: 40,  pellets: 1, auto: false, scope: true }
+  { id: 'kampfmesser', name: 'Energieklinge',         price: 1200,  dmg: 55,  rate: 0.4,  range: 3.0, spread: 0,     ammoPrice: 0,   clip: 0,   pellets: 1, auto: false, melee: true, magic: true, col: 0x8ff6ff },
+  { id: 'mp7',         name: 'Sternenschauer',        price: 8500,  dmg: 18,  rate: 0.06, range: 130, spread: 0.022, ammoPrice: 170, clip: 160, pellets: 1, auto: true, magic: true, col: 0x8ff6ff },
+  { id: 'doppelflinte',name: 'Doppel-Eisstoß',        price: 5500,  dmg: 22,  rate: 0.65, range: 38,  spread: 0.09,  ammoPrice: 160, clip: 20,  pellets: 9, auto: false, magic: true, col: 0x9fe8ff },
+  { id: 'g36',         name: 'Lichtsalve',            price: 26000, dmg: 33,  rate: 0.1,  range: 210, spread: 0.014, ammoPrice: 340, clip: 150, pellets: 1, auto: true, magic: true, col: 0xfff0a0 },
+  { id: 'jagd',        name: 'Adlerstrahl',           price: 40000, dmg: 95,  rate: 0.7,  range: 420, spread: 0.004, ammoPrice: 450, clip: 40,  pellets: 1, auto: false, scope: true, magic: true, laser: true, col: 0xffcf4a }
 );
 IE.weaponById = {}; IE.weapons.forEach(w => IE.weaponById[w.id] = w);

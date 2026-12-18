@@ -241,7 +241,7 @@ const CHEATS = [
   { seq: ['SPRUNG', 'ZIELEN', 'RENNEN', 'E', 'SPRUNG'], name: '+ 250.000 € (nur einmal)', f() { if (S.cheat250) { toast('Diesen Code kann man nur einmal benutzen', 2.5); sfx('fail'); return false; } S.cheat250 = true; addMoney(250000); saveGame(); } },
   { seq: ['SPRUNG', 'SPRUNG', 'SPRUNG', 'SPRUNG'], name: 'Supersprung', toggle: 'jump' },
   { seq: ['RENNEN', 'RENNEN', 'RENNEN', 'E'], name: 'Superschnell laufen', toggle: 'run' },
-  { seq: ['WAFFE', 'E', 'WAFFE', 'E'], name: 'Unendlich Munition', toggle: 'ammo' },
+  { seq: ['WAFFE', 'E', 'WAFFE', 'E'], name: 'Unendliche Energie', toggle: 'ammo' },
   { seq: ['ZIELEN', 'WAFFE', 'ZIELEN', 'WAFFE'], name: 'Explosive Kugeln', toggle: 'boom' },
   { seq: ['SPRUNG', 'E', 'SPRUNG', 'E', 'SPRUNG'], name: 'Mond-Schwerkraft', toggle: 'moon' },
   { seq: ['RENNEN', 'E', 'ZIELEN', 'WAFFE'], name: 'Nie gesucht', toggle: 'nowanted', on() { game.wanted = 0; } },
@@ -307,7 +307,11 @@ const GUN_SVG = {
   g36: '<rect x="8" y="12" width="60" height="9" rx="2"/><rect x="34" y="20" width="9" height="15" rx="2"/><rect x="2" y="13" width="12" height="12" rx="2"/><rect x="44" y="8" width="16" height="5" rx="2"/><rect x="64" y="14" width="12" height="4"/>',
   jagd: '<rect x="4" y="16" width="72" height="6" rx="2"/><rect x="28" y="8" width="20" height="6" rx="3"/><rect x="2" y="17" width="16" height="13" rx="2"/><rect x="30" y="21" width="7" height="12" rx="2"/>'
 };
-function gunIcon(id) { return `<svg viewBox="0 0 80 40" width="64" height="32" fill="currentColor" aria-hidden="true">${GUN_SVG[id] || ''}</svg>`; }
+function gunIcon(id) {
+  const w = IE.weaponById[id];
+  if (w && w.magic) { const c = '#' + ((w.col !== undefined ? w.col : 0x8ff6ff).toString(16).padStart(6, '0')); return `<svg viewBox="0 0 80 40" width="64" height="32" aria-hidden="true"><circle cx="40" cy="20" r="10" fill="${c}" opacity="0.9"/><circle cx="40" cy="20" r="15" fill="none" stroke="${c}" stroke-width="2" opacity="0.5"/><g fill="${c}"><path d="M40 2l2 6-2 2-2-2z"/><path d="M40 38l2-6-2-2-2 2z"/><path d="M2 20l6 2 2-2-2-2z"/><path d="M78 20l-6 2-2-2 2-2z"/></g></svg>`; }
+  return `<svg viewBox="0 0 80 40" width="64" height="32" fill="currentColor" aria-hidden="true">${GUN_SVG[id] || ''}</svg>`;
+}
 function openWheel() {
   if (P.veh) { toast('Im Fahrzeug nicht möglich'); return; }
   const ring = $('wheelRing'); ring.innerHTML = '';
@@ -326,19 +330,19 @@ function openWheel() {
     }
     const w = it.w, own = S.weapons[w.id] !== undefined;
     b.className = 'wslot' + (S.cur === w.id ? ' cur' : '') + (own ? '' : ' locked');
-    b.innerHTML = `${gunIcon(w.id)}<span class="wn">${w.name}</span><span class="wa">${own ? (w.id === 'faust' || w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]) : 'Armeria · ' + fmt(w.price)}</span>`;
+    b.innerHTML = `${gunIcon(w.id)}<span class="wn">${w.name}</span><span class="wa">${own ? (w.id === 'faust' || w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]) : 'Kräfte-Schrein · ' + fmt(w.price)}</span>`;
     b.disabled = !own;
     b.addEventListener('pointerenter', () => { $('wheelInfo').innerHTML = `<b>${w.name}</b><br>${own ? 'Schaden ' + w.dmg + ' · Reichweite ' + w.range + ' m' : 'Nicht im Besitz'}`; });
     b.addEventListener('click', e => { e.stopPropagation(); S.cur = w.id; updateGunModel(); closeModals(); sfx('beep', 0.5); });
     ring.appendChild(b);
   });
-  $('wheelInfo').innerHTML = `<b>${curWeapon().name}</b><br>${n < IE.weapons.length ? 'Weitere Waffen gibt es in der Armeria' : 'Waffe wählen'}`;
+  $('wheelInfo').innerHTML = `<b>${curWeapon().name}</b><br>${n < IE.weapons.length ? 'Weitere Kräfte gibt es im Kräfte-Schrein' : 'Kraft wählen'}`;
   $('wheel').hidden = false; if (locked) document.exitPointerLock();
 }
 function updateWheelBtn() {
   const w = curWeapon(); const k = w.id + ':' + (S.weapons[w.id] || 0);
   if (game.wbk === k) return; game.wbk = k;
-  $('wheelBtn').innerHTML = `${gunIcon(w.id)}<span>${w.id === 'faust' ? 'Fäuste' : w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]}</span>`;
+  $('wheelBtn').innerHTML = `${gunIcon(w.id)}<span>${w.id === 'faust' || w.melee || game.ch.ammo ? '∞' : S.weapons[w.id]}</span>`;
 }
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModals));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m) closeModals(); }));
@@ -590,7 +594,7 @@ function playerShoot(dt) {
   if (P.veh && (P.veh.type === 'heli' || P.veh.type === 'plane')) { if (!P.veh.def.armed) return; w = HELI_GUN; }
   else {
     if (P.veh && (w.id === 'faust' || w.melee)) return;
-    if (w.id !== 'faust' && !w.melee && !game.ch.ammo && S.weapons[w.id] <= 0) { if (P.fireT < -0.4) { toast('Keine Munition – kauf welche in einer Armeria'); P.fireT = 0.6; } return; }
+    if (w.id !== 'faust' && !w.melee && !game.ch.ammo && S.weapons[w.id] <= 0) { if (P.fireT < -0.4) { toast('Keine Energie – lade im Kräfte-Schrein auf'); P.fireT = 0.6; } return; }
   }
   P.fireT = w.rate;
   if (!w.auto && !isTouch) inp.fire = false;
@@ -650,7 +654,7 @@ function playerShoot(dt) {
       return;
     }
     const end = ray.o.clone().addScaledVector(d, Math.min(bestT, w.range + skip));
-    if (k === 0 || w.pellets > 1) tracer(muzzle, end, w.laser ? 0x5ff3ff : w.explode ? 0xffa040 : undefined, w.laser || w.explode ? 0.15 : undefined);
+    if (k === 0 || w.pellets > 1) tracer(muzzle, end, w.col !== undefined ? w.col : w.laser ? 0x5ff3ff : w.explode ? 0xffa040 : undefined, w.laser || w.explode || w.magic ? 0.15 : undefined);
     if (w.explode && k === 0) { explosion(end.clone(), w.explode); if (ONL()) IEonline.blast(end, w.explode * 1.4, w.dmg); }
     if (w.fire && k === 0 && IE.spawnFire) IE.spawnFire(end.clone(), 7);
     if (!hitN && !hitV && !hitR && bestT < w.range + skip && IE.addBulletHole) IE.addBulletHole(end, d);
@@ -1611,18 +1615,18 @@ function renderShop() {
   };
   const city = IE.cityById[s.city].name;
   if (s.type === 'weapon') {
-    $('shopT').textContent = 'Armeria · ' + city; $('shopHint').textContent = 'Waffen bleiben dauerhaft in deinem Besitz. Munition wird zwischen den Charakteren geteilt.';
+    $('shopT').textContent = 'Kräfte-Schrein · ' + city; $('shopHint').textContent = 'Erlernte Kräfte bleiben dauerhaft dein. Energie wird zwischen den Charakteren geteilt.';
     for (const w of IE.weapons) {
       if (w.id === 'faust') continue;
       if (w.pack && S.weapons[w.id] === undefined) continue;
       const own = S.weapons[w.id] !== undefined;
-      row(w.name, `Schaden ${w.dmg}${w.pellets > 1 ? '×' + w.pellets : ''} · Reichweite ${w.range} m · ${own ? 'Munition ' + S.weapons[w.id] : 'nicht im Besitz'}`, own ?
-        [{ t: `+${w.clip} Schuss · ${fmt(w.ammoPrice)}`, buy: true, dis: S.money < w.ammoPrice, f: () => { S.money -= w.ammoPrice; S.weapons[w.id] += w.clip; sfx('cash'); } }, { t: 'Ausrüsten', dis: S.cur === w.id, f: () => { S.cur = w.id; updateGunModel(); } }] :
-        [{ t: 'Kaufen · ' + fmt(w.price), buy: true, dis: S.money < w.price, f: () => { S.money -= w.price; S.weapons[w.id] = w.clip; S.cur = w.id; updateGunModel(); sfx('cash'); } }]);
+      row(w.name, `Schaden ${w.dmg}${w.pellets > 1 ? '×' + w.pellets : ''} · Reichweite ${w.range} m · ${own ? 'Energie ' + S.weapons[w.id] : 'noch nicht erlernt'}`, own ?
+        [{ t: `+${w.clip} Energie · ${fmt(w.ammoPrice)}`, buy: true, dis: S.money < w.ammoPrice, f: () => { S.money -= w.ammoPrice; S.weapons[w.id] += w.clip; sfx('cash'); } }, { t: 'Ausrüsten', dis: S.cur === w.id, f: () => { S.cur = w.id; updateGunModel(); } }] :
+        [{ t: 'Erlernen · ' + fmt(w.price), buy: true, dis: S.money < w.price, f: () => { S.money -= w.price; S.weapons[w.id] = w.clip; S.cur = w.id; updateGunModel(); sfx('cash'); } }]);
     }
-    row('♾️ Unendlich Munition', S.infAmmo ? 'Gekauft · alle Waffen feuern ohne Nachladen' : 'Nie wieder Munition kaufen – für immer', S.infAmmo ?
+    row('♾️ Unendliche Energie', S.infAmmo ? 'Gekauft · alle Kräfte wirken ohne Aufladen' : 'Nie wieder Energie aufladen – für immer', S.infAmmo ?
       [{ t: '✓ Gekauft', dis: true, f: () => { } }] :
-      [{ t: 'Kaufen · ' + fmt(1e9), buy: true, dis: S.money < 1e9, f: () => { S.money -= 1e9; S.infAmmo = true; game.ch.ammo = true; sfx('cash'); banner('♾️ Unendlich Munition', 'Freigeschaltet', 'Alle Waffen feuern jetzt ohne Nachladen', 5); } }]);
+      [{ t: 'Kaufen · ' + fmt(1e9), buy: true, dis: S.money < 1e9, f: () => { S.money -= 1e9; S.infAmmo = true; game.ch.ammo = true; sfx('cash'); banner('♾️ Unendliche Energie', 'Freigeschaltet', 'Alle Kräfte wirken jetzt ohne Aufladen', 5); } }]);
     row('Schutzweste', `Panzerung ${Math.round(S.armor)} / 100`, [{ t: 'Kaufen · € 2.500', buy: true, dis: S.money < 2500 || S.armor >= 100, f: () => { S.money -= 2500; S.armor = 100; sfx('cash'); } }]);
     row('Erste-Hilfe-Set', `Gesundheit ${Math.round(P.health)} / ${maxHP()}`, [{ t: 'Kaufen · € 500', buy: true, dis: S.money < 500 || P.health >= maxHP(), f: () => { S.money -= 500; P.health = maxHP(); sfx('cash'); } }]);
   } else if (s.type === 'plane') {

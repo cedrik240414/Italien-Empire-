@@ -21,6 +21,8 @@ const GM = {
   laser: new T.MeshStandardMaterial({ color: 0x1a2b3a, metalness: 0.7, roughness: 0.3, emissive: 0x00e5ff, emissiveIntensity: 1.0 })
 };
 IE.gunClass = function (id) {
+  const mw = IE.weaponById && IE.weaponById[id];
+  if (mw && mw.magic && !mw.melee) return 'magic'; // Zauber-/Anime-Kräfte: leuchtende Energiekugel in der Hand
   return ({ pistola: 'pistol', revolver: 'revolver', deagle: 'pistolBig', mitra: 'smg', uzi: 'smg',
     pompa: 'shotgun', kampf: 'shotgun', assalto: 'rifle', ak: 'ak', cecchino: 'sniper', heavysniper: 'sniper',
     minigun: 'minigun', lmg: 'mg', granat: 'launcher', rpg: 'rpg', laser: 'laser',
@@ -166,6 +168,15 @@ IE.buildGun = function (h, cls) {
     case 'wand': {
       main = tube(0.012, 0.02, 0.5, GM.wood, 0, 0.0, 0.22, 8);  // dünner Zauberstab
       const tip = new T.Mesh(new T.SphereGeometry(0.03, 10, 8), GM.glass); tip.position.set(0, 0, 0.47); tip.userData.gunPart = true; gun.add(tip); // leuchtende Spitze
+      break; }
+    case 'magic': {
+      // Keine echte Waffe: eine leuchtende Energiekugel schwebt über der Hand
+      const coreM = new T.MeshBasicMaterial({ color: 0xbffcff, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false });
+      const core = new T.Mesh(new T.SphereGeometry(0.09, 12, 10), coreM); core.position.set(0, 0.02, 0.16); core.userData.gunPart = true; gun.add(core); main = core;
+      const haloM = new T.MeshBasicMaterial({ color: 0x66f0ff, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false });
+      const halo = new T.Mesh(new T.TorusGeometry(0.14, 0.02, 8, 18), haloM); halo.position.set(0, 0.02, 0.16); halo.rotation.x = Math.PI / 2.2; halo.userData.gunPart = true; gun.add(halo);
+      const glowM = new T.MeshBasicMaterial({ color: 0x3fd8ff, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false });
+      const glow = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), glowM); glow.position.set(0, 0.02, 0.16); glow.userData.gunPart = true; gun.add(glow);
       break; }
     case 'tnt': {
       const red = new T.MeshStandardMaterial({ color: 0xc0392b, metalness: 0.1, roughness: 0.8 });

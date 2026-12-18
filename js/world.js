@@ -1104,7 +1104,7 @@ IE.interiors = {};
 function buildInteriors(scene) {
   const types = ['armeria', 'autosalone', 'nautica', 'werkstatt', 'buero', 'galerie', 'bank', 'villa', 'casino'];
   const pal = {
-    armeria:   { floor: 0x4a3c30, wall: 0x6e5a48, w: 22, d: 16, name: 'Armeria' },
+    armeria:   { floor: 0x4a3c30, wall: 0x6e5a48, w: 22, d: 16, name: 'Kräfte-Schrein' },
     autosalone:{ floor: 0xe8e8e8, wall: 0xf4f4f2, w: 36, d: 26, name: 'Autosalone' },
     nautica:   { floor: 0xcfd9de, wall: 0xe8f0f4, w: 30, d: 22, name: 'Nautica' },
     werkstatt: { floor: 0x5a5a58, wall: 0x8a8578, w: 28, d: 20, name: 'Marcos Werkstatt' },
